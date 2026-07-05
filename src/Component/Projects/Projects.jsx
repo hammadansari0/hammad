@@ -5,10 +5,10 @@ import sampleImg from '../../assets/sample.jpg';
 
 const projects = [
   {
-    name: 'Hammad Portfolio',
-    description: 'Personal portfolio site built with Vite-React, Tailwind, Framer Motion, and Lucide icons. Deployed via GitHub Pages.',
-    link: 'https://hammadansari0.github.io/hammad/',
-    github: 'https://github.com/hammadansari0/hammad',
+    name: 'EMS Frontend',
+    description: 'Built a full-stack application with Next.js featuring secure authentication, token verification, RBAC, and responsive UI.',
+    link: 'https://ems-frontend-mbgu.vercel.app/',
+    // github: 'https://github.com/hammadansari0/hammad',
     image: sampleImg,
   },
   {
@@ -27,14 +27,21 @@ const projects = [
   },{
     name: 'Website for Brother Textile Industry',
     description: 'A modern website built for Brother Textile Industry to showcase their products and strengthen their digital presence.',
-    link: 'https://btextile.vercel.app/',
+    link: 'https://btextile.com.np/',
     github: 'https://github.com/hammadansari0/btextile',
     image: sampleImg,
   },
   {
-    name: 'Survey Tool UI',
-    description: 'A responsive and intuitive User Interface for Creating a Survey with various types of questions and answer types.',
+    name: 'Finance Tracker API',
+    description: 'A Backend Project built in Nest Js for tracking financial transactions with features for categorization, reporting, and data visualization.',
     image: sampleImg,
+    github: 'https://github.com/hammadansari0/finance-tracker',
+  },
+  {
+    name: 'CICD Pipeline for Microservice Application',
+    description: 'A complete three-tier web application built using modern DevOps practices and containerized infrastructure.',
+    image: sampleImg,
+    github: 'https://github.com/hammadansari0/devops-vote-cicd',
   },
 ];
 
@@ -48,7 +55,7 @@ export default function Projects() {
 
   return (
     <section
-      className={`relative bg-[url('/src/assets/background1.svg')] bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}
+      className={`relative bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}
       id="projects"
     >
       <motion.h2

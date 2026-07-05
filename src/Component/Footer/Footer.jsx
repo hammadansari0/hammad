@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Github, Linkedin } from "lucide-react";
+import { Github, Linkedin, Mail } from "lucide-react";
 import { Link } from "react-scroll";
 import { useDarkMode } from "../../context/DarkModeContext";
 
@@ -8,11 +8,10 @@ export default function Footer() {
 
   return (
     <footer
-      className={`py-12 px-6 md:px-16 border-t ${
-        isDarkMode
+      className={`py-12 px-6 md:px-16 border-t ${isDarkMode
           ? "bg-gray-900 border-gray-800 text-gray-200"
           : "bg-white border-gray-200 text-black"
-      }`}
+        }`}
     >
       <motion.div
         className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10"
@@ -27,11 +26,23 @@ export default function Footer() {
             Hammad.
           </h1>
           <p
-            className={`mt-2 max-w-xs ${
-              isDarkMode ? "text-gray-400" : "text-gray-600"
-            }`}
+            className={`mt-2 max-w-xs ${isDarkMode ? "text-gray-400" : "text-gray-600"
+              }`}
           >
             Passionate developer crafting sleek and elegant web experiences with MERN stack.
+          </p>
+          <p
+            className={`mt-2 max-w-xs flex gap-2 ${isDarkMode ? "text-gray-400" : "text-gray-600"
+              }`}
+          >
+            <Mail
+              className={`${isDarkMode
+                  ? "text-gray-400 hover:text-white"
+                  : "text-gray-600 hover:text-black"
+                } transition`}
+              size={22}
+            />
+            info@hammadansari.com.np
           </p>
         </div>
 
@@ -39,9 +50,8 @@ export default function Footer() {
         <div className="space-y-2 text-center md:text-left">
           <h2 className="text-lg font-semibold">Links</h2>
           <ul
-            className={`space-y-1 text-sm ${
-              isDarkMode ? "text-gray-400" : "text-gray-600"
-            }`}
+            className={`space-y-1 text-sm ${isDarkMode ? "text-gray-400" : "text-gray-600"
+              }`}
           >
             {["Home", "About", "Experience", "Education", "Projects", "Contact"].map((item, i) => (
               <li key={i}>
@@ -64,21 +74,19 @@ export default function Footer() {
           <div className="flex space-x-4">
             <a href="https://github.com" target="_blank" rel="noreferrer">
               <Github
-                className={`${
-                  isDarkMode
+                className={`${isDarkMode
                     ? "text-gray-400 hover:text-white"
                     : "text-gray-600 hover:text-black"
-                } transition`}
+                  } transition`}
                 size={22}
               />
             </a>
             <a href="https://linkedin.com" target="_blank" rel="noreferrer">
               <Linkedin
-                className={`${
-                  isDarkMode
+                className={`${isDarkMode
                     ? "text-gray-400 hover:text-indigo-400"
                     : "text-gray-600 hover:text-indigo-600"
-                } transition`}
+                  } transition`}
                 size={22}
               />
             </a>
@@ -88,9 +96,8 @@ export default function Footer() {
 
       {/* Bottom note */}
       <div
-        className={`mt-10 text-center text-sm ${
-          isDarkMode ? "text-gray-500" : "text-gray-500"
-        }`}
+        className={`mt-10 text-center text-sm ${isDarkMode ? "text-gray-500" : "text-gray-500"
+          }`}
       >
         &copy; {new Date().getFullYear()} Hammad. All rights reserved.
       </div>

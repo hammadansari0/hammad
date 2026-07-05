@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:svgjs="http://svgjs.dev/svgjs" width="1440" height="560" preserveAspectRatio="none" viewBox="0 0 1440 560">
+    <g mask="url(&quot;#SvgjsMask1009&quot;)" fill="none">
+        <path d="M1440 0L858.77 0L1440 98.85z" fill="rgba(255, 255, 255, .1)"></path>
+        <path d="M858.77 0L1440 98.85L1440 244.82L826.15 0z" fill="rgba(255, 255, 255, .075)"></path>
+        <path d="M826.15 0L1440 244.82L1440 330.81L425.10999999999996 0z" fill="rgba(255, 255, 255, .05)"></path>
+        <path d="M425.1099999999999 0L1440 330.81L1440 429.21000000000004L157.38999999999987 0z" fill="rgba(255, 255, 255, .025)"></path>
+        <path d="M0 560L413.37 560L0 429.85z" fill="rgba(0, 0, 0, .1)"></path>
+        <path d="M0 429.85L413.37 560L685.88 560L0 231.66000000000003z" fill="rgba(0, 0, 0, .075)"></path>
+        <path d="M0 231.65999999999997L685.88 560L749.55 560L0 145.39999999999998z" fill="rgba(0, 0, 0, .05)"></path>
+        <path d="M0 145.39999999999998L749.55 560L1190.81 560L0 53.51999999999998z" fill="rgba(0, 0, 0, .025)"></path>
+    </g>
+    <defs>
+        <mask id="SvgjsMask1009">
+            <rect width="1440" height="560" fill="#ffffff"></rect>
+        </mask>
+    </defs>
+</svg>

@@ -5,23 +5,22 @@ import { useDarkMode } from "../../context/DarkModeContext";
 const experiences = [
   {
     company: 'Ultimate Coder',
-    role: 'Junior Web Developer',
+    role: 'Frontend Intern',
     duration: 'Apr 2025 – May 2025',
     details: [
-      'Collaborated with team effectively to design and Develop Applications UI.',
-      'Integrated RESTful API in frontend of the projects as per requirements.',
-      'Validated Transactions of Frontend using Bearer Tokens.',
-      ' Delivered the final product ahead of schedule, exceeding client expectations.',
+      'Integrated and tested 10+ RESTful APIs within frontend applications, ensuring seamless data flow and reducing integration issues.',
+      'Collaborated with backend teams to implement API endpoints per business requirements, enhancing user experience by ~25%. ',
+      'Implemented secure authentication using Bearer Tokens and utilized Postman for API testing and validation.',
     ],
   },
   {
-    company: 'Skill Step Academy',
-    role: 'Quality Assurance',
-    duration: 'Oct 2023 – Aug 2024',
+    company: 'Ultimate Coder',
+    role: 'Next.js Developer',
+    duration: 'Dec 2025 – Apr 2026',
     details: [
-      'Validated contents on platform',
-      'Maintained Sheets for the Inconsistency of content generating team.',
-      'Implemented Ai based solution for automating the process.',
+      'Designed and implemented 10+ dynamic pages and reusable UI components, reducing development time for new features by ~30%',
+      'Integrated 15+ RESTful APIs to enable seamless data exchange, minimizing data latency and improving application responsiveness.',
+      'Implemented JWT-based session management and role-based access control (RBAC) to ensure secure user authentication and minimize unauthorized access risks.',
     ],
   },
 ];
@@ -37,7 +36,7 @@ export default function Experience() {
   const lineColor = isDarkMode ? "bg-indigo-400" : "bg-indigo-500";
 
   return (
-    <section id="experience" className={`relative bg-[url('/src/assets/educationexperience.svg')] bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}>
+    <section id="experience" className={`relative bg-[url('/src/assets/experience.svg')] bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}>
       <motion.h2
         className="text-3xl md:text-4xl font-bold text-center mb-16 relative"
         initial={{ opacity: 0, y: -30 }}
