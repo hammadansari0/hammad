@@ -3,121 +3,437 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Github, Linkedin, Moon, Sun } from "lucide-react";
 import { useDarkMode } from "../../context/DarkModeContext";
 
-function IconButton({ icon: Icon, href, className = "" }) {
+const navLinks = [
+  "Home",
+  "About",
+  "Experience",
+  "Education",
+  "Projects",
+  "Contact",
+];
+
+
+function IconButton({ icon: Icon, href }) {
   return (
-    <a
+    <motion.a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`p-2 rounded-full hover:text-purple-600 hover:scale-110 transition-transform ${
-        className
-      }`}
+      whileHover={{
+        scale: 1.1,
+        y: -3,
+      }}
+      whileTap={{
+        scale: 0.95,
+      }}
+      className="
+        w-10
+        h-10
+        flex
+        items-center
+        justify-center
+        rounded-full
+        bg-white/5
+        dark:bg-white/5
+        border
+        border-white/10
+        backdrop-blur-sm
+        transition-all
+        duration-300
+        hover:bg-white/15
+        hover:shadow-[0_0_25px_rgba(168,85,247,0.25)]
+      "
     >
-      <Icon size={20} />
-    </a>
+      <Icon size={19} />
+    </motion.a>
   );
 }
 
-const navLinks = ["Home", "About", "Experience", "Education", "Projects", "Contact"];
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
-  const { isDarkMode, toggleDarkMode } = useDarkMode();
 
-  const bgColor = isDarkMode ? "bg-gray-900 text-white" : "bg-white text-gray-800";
-  const hoverText = isDarkMode ? "hover:text-purple-400" : "hover:text-purple-600";
+  const {
+    isDarkMode,
+    toggleDarkMode
+  } = useDarkMode();
+
 
   return (
-    <div className={`${bgColor} shadow-sm sticky top-0 z-50 transition-colors`}>
-      <motion.header
-        initial={{ y: -40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4 }}
-      >
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <motion.h1
-            className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-blue-500"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            Hammad 
-          </motion.h1>
+    <header
+      className={`
+        fixed
+        top-0
+        left-0
+        w-full
+        z-50
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center space-x-6">
-            {navLinks.map((link) => (
+        ${
+          isDarkMode
+            ? "bg-black/20"
+            : "bg-white/30"
+        }
+
+        backdrop-blur-md
+
+        border-b
+
+        ${
+          isDarkMode
+            ? "border-white/10"
+            : "border-white/40"
+        }
+      `}
+    >
+
+      <motion.div
+        initial={{
+          opacity:0,
+          y:-20
+        }}
+        animate={{
+          opacity:1,
+          y:0
+        }}
+        transition={{
+          duration:.5
+        }}
+        className="
+          max-w-7xl
+          mx-auto
+          px-5
+          md:px-10
+          py-4
+          flex
+          items-center
+          justify-between
+        "
+      >
+
+
+        {/* Logo */}
+        <motion.h1
+          whileHover={{
+            scale:1.05
+          }}
+          className="
+            text-2xl
+            font-bold
+            tracking-tight
+
+            bg-gradient-to-r
+            from-purple-500
+            via-pink-500
+            to-indigo-500
+
+            bg-clip-text
+            text-transparent
+          "
+        >
+          Hammad
+        </motion.h1>
+
+
+
+        {/* Desktop Navigation */}
+        <nav
+          className="
+            hidden
+            md:flex
+            items-center
+            gap-2
+
+            p-1
+
+            rounded-full
+
+            
+
+          
+          "
+        >
+
+          {
+            navLinks.map((link)=>(
               <motion.a
                 key={link}
                 href={`#${link.toLowerCase()}`}
-                className={`font-medium transition ${hoverText}`}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+
+                whileHover={{
+                  y:-2
+                }}
+
+                className="
+                  relative
+                  px-4
+                  py-2
+                  text-sm
+                  font-medium
+                  rounded-full
+                  overflow-hidden
+                  transition-all
+                "
               >
-                {link}
-              </motion.a>
-            ))}
-          </div>
 
-          {/* Icons + Toggle + Menu */}
-          <nav className="flex items-center space-x-3 md:space-x-2">
-            <div className="hidden md:flex space-x-2">
-              <IconButton icon={Github} href="https://github.com" className={hoverText} />
-              <IconButton icon={Linkedin} href="https://linkedin.com" className={hoverText} />
-            </div>
+                {/* Morph Hover Background */}
+                <motion.span
+                  className="
+                    absolute
+                    inset-0
+                    rounded-full
+                    bg-gradient-to-r
+                    from-purple-500/20
+                    via-pink-500/20
+                    to-indigo-500/20
+                    opacity-0
+                  "
+                  whileHover={{
+                    opacity:1,
+                    scale:1.1
+                  }}
+                  transition={{
+                    duration:.3
+                  }}
+                />
 
-            {/* Theme Toggle */}
-            <button
-              onClick={toggleDarkMode}
-              className={`p-2 rounded-full transition hover:scale-110 ${
-                isDarkMode ? "bg-gray-700 text-white" : "bg-gray-200 text-black"
-              }`}
-              aria-label="Toggle Dark Mode"
-            >
-              {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-            </button>
+                <span
+                  className={`
+                    relative
+                    z-10
+                    ${
+                      isDarkMode
+                      ?"text-gray-300"
+                      :"text-gray-700"
+                    }
 
-            {/* Mobile Menu Toggle */}
-            <motion.button
-              onClick={() => setIsOpen(!isOpen)}
-              whileTap={{ scale: 0.9 }}
-              className={`md:hidden p-2 rounded-lg ${hoverText} ${
-                isDarkMode ? "hover:bg-gray-800" : "hover:bg-gray-100"
-              }`}
-            >
-              {isOpen ? <X size={20} /> : <Menu size={20} />}
-            </motion.button>
-          </nav>
-        </div>
+                    hover:text-purple-500
 
-        {/* Mobile Menu */}
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              key="mobile-menu"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className={`md:hidden px-6 pb-4 pt-2 space-y-3 shadow-sm ${bgColor}`}
-            >
-              {navLinks.map((link) => (
-                <a
-                  key={link}
-                  href={`#${link.toLowerCase()}`}
-                  className={`block font-medium transition ${hoverText}`}
-                  onClick={() => setIsOpen(false)}
+                    transition-colors
+                  `}
                 >
                   {link}
-                </a>
-              ))}
-              <div className="flex space-x-3 pt-2">
-                <IconButton icon={Github} href="https://github.com" className={hoverText} />
-                <IconButton icon={Linkedin} href="https://linkedin.com" className={hoverText} />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.header>
-    </div>
+                </span>
+
+              </motion.a>
+            ))
+          }
+
+        </nav>
+
+
+
+        {/* Actions */}
+        <div
+          className="
+            flex
+            items-center
+            gap-3
+          "
+        >
+
+          <div
+            className="
+              hidden
+              md:flex
+              gap-2
+            "
+          >
+
+            <IconButton
+              icon={Github}
+              href="https://github.com"
+            />
+
+            <IconButton
+              icon={Linkedin}
+              href="https://linkedin.com"
+            />
+
+          </div>
+
+
+
+          {/* Theme Toggle */}
+          <motion.button
+            whileHover={{
+              scale:1.1
+            }}
+
+            onClick={toggleDarkMode}
+
+            className="
+              w-10
+              h-10
+              rounded-full
+
+              flex
+              items-center
+              justify-center
+
+              bg-white/5
+
+              border
+              border-white/10
+
+              backdrop-blur-sm
+
+              hover:bg-white/15
+
+              transition
+            "
+          >
+
+            {
+              isDarkMode
+              ?
+              <Sun size={18}/>
+              :
+              <Moon size={18}/>
+            }
+
+          </motion.button>
+
+
+
+          {/* Mobile Button */}
+          <button
+            onClick={()=>setIsOpen(!isOpen)}
+
+            className="
+              md:hidden
+
+              w-10
+              h-10
+
+              rounded-full
+
+              flex
+              items-center
+              justify-center
+
+              bg-white/5
+
+              border
+              border-white/10
+
+              backdrop-blur-sm
+            "
+          >
+
+            {
+              isOpen
+              ?
+              <X size={20}/>
+              :
+              <Menu size={20}/>
+            }
+
+          </button>
+
+
+        </div>
+
+      </motion.div>
+
+
+
+      {/* Mobile Menu */}
+      <AnimatePresence>
+
+      {
+        isOpen && (
+
+          <motion.div
+
+            initial={{
+              opacity:0,
+              height:0
+            }}
+
+            animate={{
+              opacity:1,
+              height:"auto"
+            }}
+
+            exit={{
+              opacity:0,
+              height:0
+            }}
+
+            className={`
+              md:hidden
+
+              px-6
+              pb-6
+              pt-3
+
+              backdrop-blur-md
+
+              ${
+                isDarkMode
+                ?
+                "bg-black/30"
+                :
+                "bg-white/40"
+              }
+
+              border-t
+
+              ${
+                isDarkMode
+                ?
+                "border-white/10"
+                :
+                "border-white/30"
+              }
+            `}
+          >
+
+          {
+            navLinks.map((link)=>(
+              <a
+                key={link}
+                href={`#${link.toLowerCase()}`}
+
+                onClick={()=>setIsOpen(false)}
+
+                className="
+                  block
+                  py-3
+                  font-medium
+                  hover:text-purple-500
+                  transition
+                "
+              >
+                {link}
+              </a>
+            ))
+          }
+
+
+          <div className="flex gap-3 pt-3">
+
+            <IconButton
+              icon={Github}
+              href="https://github.com"
+            />
+
+            <IconButton
+              icon={Linkedin}
+              href="https://linkedin.com"
+            />
+
+          </div>
+
+
+          </motion.div>
+
+        )
+      }
+
+      </AnimatePresence>
+
+
+    </header>
   );
 }
