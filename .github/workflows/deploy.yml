@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      force_all:
+        description: "Deploy every section regardless of what changed"
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy-production
@@ -30,10 +36,50 @@ jobs:
       - name: Run Tests
         run: npm run test --if-present
 
+  # Detects which of the app's three independently-deployable sections
+  # (portfolio, cms, server) actually changed, so build-and-deploy can skip
+  # the other two entirely instead of rebuilding/reuploading/restarting the
+  # whole app on every push. On a push event this compares against the
+  # commit before the push; on a manual run force_all defaults to true
+  # (full redeploy) since there's no meaningful "before" commit to diff.
+  changes:
+    name: Detect Changed Sections
+    runs-on: ubuntu-latest
+    needs: test
+    outputs:
+      portfolio: ${{ steps.filter.outputs.portfolio }}
+      cms: ${{ steps.filter.outputs.cms }}
+      server: ${{ steps.filter.outputs.server }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            portfolio:
+              - 'src/**'
+              - 'public/**'
+              - 'index.html'
+              - 'vite.config.js'
+              - 'package.json'
+              - 'package-lock.json'
+            cms:
+              - 'cms/**'
+            server:
+              - 'server/**'
+              - 'app.js'
+
   build-and-deploy:
     name: Build & Deploy
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, changes]
+    env:
+      DEPLOY_PORTFOLIO: ${{ needs.changes.outputs.portfolio == 'true' || github.event.inputs.force_all == 'true' }}
+      DEPLOY_CMS: ${{ needs.changes.outputs.cms == 'true' || github.event.inputs.force_all == 'true' }}
+      DEPLOY_SERVER: ${{ needs.changes.outputs.server == 'true' || github.event.inputs.force_all == 'true' }}
 
     steps:
       - name: Checkout Repository
@@ -46,51 +92,109 @@ jobs:
           cache: npm
 
       - name: Install Dependencies
+        if: env.DEPLOY_PORTFOLIO == 'true'
         run: npm ci
 
       - name: Build Vite Application
+        if: env.DEPLOY_PORTFOLIO == 'true'
         run: npm run build
 
       - name: Install CMS Dependencies
+        if: env.DEPLOY_CMS == 'true'
         working-directory: cms
         run: npm ci
 
       - name: Build CMS Admin App
+        if: env.DEPLOY_CMS == 'true'
         working-directory: cms
         run: npm run build
 
       - name: Install Backend Dependencies
+        if: env.DEPLOY_SERVER == 'true'
         working-directory: server
         run: npm ci --omit=dev
 
-      # Vite hashes asset filenames per build, so stale files from previous
-      # builds would otherwise accumulate forever since SCP only adds/
-      # overwrites, never deletes. Clear both dirs before re-uploading.
-      - name: Clear previous build output on server
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          script: rm -rf ~/hammad-app/dist ~/hammad-app/cms-dist
-
-      # The Node app root (~/hammad-app) lives outside the FTP account's jail
-      # (which is scoped to public_html), so deployment goes over SSH/SCP
-      # instead of FTP. Only dist/, cms-dist/, server/ (minus node_modules,
-      # .env, uploads — all of which only exist on the server) and app.js
-      # need to ship; the app root's other runtime-only paths are untouched.
-      - name: Deploy build output and backend source via SCP
+      # Each build ships to its own releases/<sha>/ folder on the server
+      # instead of overwriting dist/ and cms-dist/ in place — the symlink
+      # swap below then cuts over atomically, so there's no window where a
+      # request 404s or gets a half-uploaded file mid-deploy.
+      - name: Deploy portfolio build via SCP
+        if: env.DEPLOY_PORTFOLIO == 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           password: ${{ secrets.SSH_PASSWORD }}
-          source: "dist/*,cms-dist/*,app.js,server/src/*,server/migrations/*,server/package.json,server/package-lock.json,server/.env.example"
+          source: "dist/*"
+          target: "~/hammad-app/releases/${{ github.sha }}"
+          strip_components: 0
+          overwrite: true
+
+      - name: Deploy CMS build via SCP
+        if: env.DEPLOY_CMS == 'true'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "cms-dist/*"
+          target: "~/hammad-app/releases/${{ github.sha }}"
+          strip_components: 0
+          overwrite: true
+
+      # Atomically cuts dist/ and/or cms-dist/ over to this deploy's release
+      # via a symlink rename (rename(2) is atomic — there's no instant where
+      # the path is missing or half-swapped). The Express process reads
+      # through these symlinks on every request, so a swap alone is enough;
+      # no restart needed for a portfolio/CMS-only deploy. Also migrates the
+      # very first run away from the old real-directory layout, and prunes
+      # old releases so they don't accumulate forever.
+      - name: Cut over static builds (zero-downtime symlink swap)
+        if: env.DEPLOY_PORTFOLIO == 'true' || env.DEPLOY_CMS == 'true'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            cd ~/hammad-app
+            REL="releases/${{ github.sha }}"
+
+            for name in dist cms-dist; do
+              if [ -e "$name" ] && [ ! -L "$name" ]; then
+                rm -rf "$name"
+              fi
+            done
+
+            if [ -d "$REL/dist" ]; then
+              ln -sfn "$REL/dist" dist.tmp && mv -Tf dist.tmp dist
+            fi
+            if [ -d "$REL/cms-dist" ]; then
+              ln -sfn "$REL/cms-dist" cms-dist.tmp && mv -Tf cms-dist.tmp cms-dist
+            fi
+
+            # Keep the 3 most recent releases (covers the currently-linked
+            # one plus rollback headroom), delete the rest.
+            cd releases 2>/dev/null && ls -1dt */ 2>/dev/null | tail -n +4 | xargs -r rm -rf
+
+      # Only server/ source ships directly in place (no release folder) —
+      # a backend restart is required either way to pick up new code, so
+      # there's no zero-downtime win to chase here; see the restart step.
+      - name: Deploy backend source via SCP
+        if: env.DEPLOY_SERVER == 'true'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "app.js,server/src/*,server/migrations/*,server/package.json,server/package-lock.json,server/.env.example"
           target: "~/hammad-app"
           strip_components: 0
           overwrite: true
 
       - name: Install backend dependencies and restart cPanel Node App
+        if: env.DEPLOY_SERVER == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -118,8 +222,8 @@ jobs:
           html_body: |
             <!doctype html>
             <html>
-              <body style="margin:0; padding:0; background-color:#0f0f17; font-family:'Poppins',Arial,Helvetica,sans-serif;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f17; padding:40px 16px;">
+              <body style="margin:0; padding:0; background-color:#2a1a3e; background-image:linear-gradient(135deg,#1e1b4b 0%,#581c87 45%,#831843 100%); font-family:'Poppins',Arial,Helvetica,sans-serif;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#2a1a3e" style="background-color:#2a1a3e; background-image:linear-gradient(135deg,#1e1b4b 0%,#581c87 45%,#831843 100%); padding:40px 16px;">
                   <tr>
                     <td align="center">
                       <table role="presentation" width="100%" style="max-width:520px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
@@ -134,6 +238,13 @@ jobs:
                         <tr>
                           <td style="padding:8px 36px 0 36px; color:#a3a3ad; font-size:14px; line-height:1.7;">
                             ${{ github.repository }} · branch <code>${{ github.ref_name }}</code> deployed without errors.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:16px 36px 0 36px; color:#a3a3ad; font-size:13px; line-height:1.8;">
+                            ${{ env.DEPLOY_PORTFOLIO == 'true' && '✅' || '⏭️' }} Portfolio&nbsp;&nbsp;
+                            ${{ env.DEPLOY_CMS == 'true' && '✅' || '⏭️' }} CMS&nbsp;&nbsp;
+                            ${{ env.DEPLOY_SERVER == 'true' && '✅' || '⏭️' }} Server
                           </td>
                         </tr>
                         <tr>
@@ -180,8 +291,8 @@ jobs:
           html_body: |
             <!doctype html>
             <html>
-              <body style="margin:0; padding:0; background-color:#0f0f17; font-family:'Poppins',Arial,Helvetica,sans-serif;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f17; padding:40px 16px;">
+              <body style="margin:0; padding:0; background-color:#2a1a3e; background-image:linear-gradient(135deg,#1e1b4b 0%,#581c87 45%,#831843 100%); font-family:'Poppins',Arial,Helvetica,sans-serif;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#2a1a3e" style="background-color:#2a1a3e; background-image:linear-gradient(135deg,#1e1b4b 0%,#581c87 45%,#831843 100%); padding:40px 16px;">
                   <tr>
                     <td align="center">
                       <table role="presentation" width="100%" style="max-width:520px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">

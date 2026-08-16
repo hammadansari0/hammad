@@ -16,6 +16,7 @@ dist-ssr
 server/node_modules
 server/.env
 server/uploads
+server/email-attachments
 cms/node_modules
 cms-dist
 

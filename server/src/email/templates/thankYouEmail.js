@@ -1,11 +1,12 @@
 export function renderThankYouEmail({ name }) {
   const subject = "Thanks for reaching out to Hammad Ansari";
 
+  const gradient = 'linear-gradient(135deg,#1e1b4b 0%,#581c87 45%,#831843 100%)';
   const html = `
 <!doctype html>
 <html>
-  <body style="margin:0; padding:0; background-color:#0f0f17; font-family:'Poppins',Arial,Helvetica,sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f17; padding:40px 16px;">
+  <body style="margin:0; padding:0; background-color:#2a1a3e; background-image:${gradient}; font-family:'Poppins',Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#2a1a3e" style="background-color:#2a1a3e; background-image:${gradient}; padding:40px 16px;">
       <tr>
         <td align="center">
           <table role="presentation" width="100%" style="max-width:520px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">

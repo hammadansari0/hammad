@@ -67,4 +67,9 @@ export const config = {
   publicDistDir: path.resolve(serverRoot, process.env.PUBLIC_DIST_DIR || '../dist'),
   cmsDistDir: path.resolve(serverRoot, process.env.CMS_DIST_DIR || '../cms-dist'),
   uploadsDir: path.resolve(serverRoot, process.env.UPLOADS_DIR || './uploads'),
+
+  // Deliberately NOT under uploadsDir (which is served publicly at
+  // /uploads) — email attachments are only readable through the
+  // authenticated CMS download route in routes/sections.js.
+  emailAttachmentsDir: path.resolve(serverRoot, process.env.EMAIL_ATTACHMENTS_DIR || './email-attachments'),
 };

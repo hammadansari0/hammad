@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import path from 'node:path';
 import { pool } from '../db.js';
 import { upload } from '../middleware/upload.js';
 import { emailUpload } from '../middleware/emailUpload.js';
@@ -11,6 +12,25 @@ export const cmsRouter = Router();
 
 function mapReplyRow(r) {
   return { ...r, attachments: r.attachments ?? [] };
+}
+
+// req.files (from emailUpload, disk storage) -> both the nodemailer
+// attachment list and the JSON meta persisted on message_replies. storedName
+// is the on-disk filename (uuid-based) so the CMS can re-download the
+// original file later; filename is the name shown to the user.
+function buildAttachments(files) {
+  const mailAttachments = (files ?? []).map((f) => ({
+    filename: f.originalname,
+    path: f.path,
+    contentType: f.mimetype,
+  }));
+  const meta = (files ?? []).map((f) => ({
+    filename: f.originalname,
+    storedName: f.filename,
+    size: f.size,
+    mimeType: f.mimetype,
+  }));
+  return { mailAttachments, meta };
 }
 
 async function fetchSectionById(id) {
@@ -315,21 +335,16 @@ cmsRouter.post('/messages/:id/reply', emailUpload.array('attachments', 5), async
     const [[msg]] = await pool.query('SELECT name, email FROM contact_messages WHERE id = ?', [req.params.id]);
     if (!msg) return res.status(404).json({ error: 'Message not found.' });
 
-    const attachments = (req.files ?? []).map((f) => ({
-      filename: f.originalname,
-      content: f.buffer,
-      contentType: f.mimetype,
-    }));
+    const { mailAttachments, meta } = buildAttachments(req.files);
 
     await transporter.sendMail({
       from: `"Hammad Ansari" <${config.smtp.user}>`,
       to: msg.email,
       subject: subject.trim(),
       html: renderReplyEmail({ contactName: msg.name, bodyText: body.trim() }).html,
-      attachments,
+      attachments: mailAttachments,
     });
 
-    const meta = attachments.map((a) => ({ filename: a.filename, size: a.content.length, mimeType: a.contentType }));
     const [result] = await pool.execute(
       'INSERT INTO message_replies (message_id, to_email, subject, body, attachments) VALUES (?, ?, ?, ?, ?)',
       [req.params.id, msg.email, subject.trim(), body.trim(), JSON.stringify(meta)]
@@ -375,21 +390,16 @@ cmsRouter.post('/emails/send', emailUpload.array('attachments', 5), async (req, 
   if (!transporter) return res.status(503).json({ error: 'Email sending is not configured.' });
 
   try {
-    const attachments = (req.files ?? []).map((f) => ({
-      filename: f.originalname,
-      content: f.buffer,
-      contentType: f.mimetype,
-    }));
+    const { mailAttachments, meta } = buildAttachments(req.files);
 
     await transporter.sendMail({
       from: `"Hammad Ansari" <${config.smtp.user}>`,
       to: to.trim(),
       subject: subject.trim(),
       html: renderComposeEmail({ bodyText: body.trim() }).html,
-      attachments,
+      attachments: mailAttachments,
     });
 
-    const meta = attachments.map((a) => ({ filename: a.filename, size: a.content.length, mimeType: a.contentType }));
     const [result] = await pool.execute(
       'INSERT INTO message_replies (message_id, to_email, subject, body, attachments) VALUES (NULL, ?, ?, ?, ?)',
       [to.trim(), subject.trim(), body.trim(), JSON.stringify(meta)]
@@ -406,6 +416,24 @@ cmsRouter.post('/emails/send', emailUpload.array('attachments', 5), async (req, 
   } catch (err) {
     console.error('POST /api/cms/emails/send failed:', err);
     res.status(500).json({ error: 'Failed to send email.' });
+  }
+});
+
+// storedName is only ever accepted if it's found inside that reply's own
+// attachments column — never used to build a path directly from the URL —
+// so this can't be used to read arbitrary files off disk.
+cmsRouter.get('/attachments/:replyId/:storedName', async (req, res) => {
+  try {
+    const [[reply]] = await pool.query('SELECT attachments FROM message_replies WHERE id = ?', [req.params.replyId]);
+    if (!reply) return res.status(404).json({ error: 'Attachment not found.' });
+
+    const match = (reply.attachments ?? []).find((a) => a.storedName === req.params.storedName);
+    if (!match) return res.status(404).json({ error: 'Attachment not found.' });
+
+    res.download(path.join(config.emailAttachmentsDir, match.storedName), match.filename);
+  } catch (err) {
+    console.error('GET /api/cms/attachments/:replyId/:storedName failed:', err);
+    res.status(500).json({ error: 'Failed to download attachment.' });
   }
 });
 

@@ -11,17 +11,29 @@ function formatSize(bytes) {
   return `${bytes}B`
 }
 
-function AttachmentChips({ attachments }) {
+function AttachmentChips({ replyId, attachments }) {
   if (!attachments?.length) return null
   return (
     <div className="flex flex-wrap gap-2 mt-2">
-      {attachments.map((a, i) => (
-        <span key={i} className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 dark:text-gray-400">
-          <Paperclip size={11} />
-          {a.filename}
-          {a.size != null && <span className="text-gray-400 dark:text-gray-500">· {formatSize(a.size)}</span>}
-        </span>
-      ))}
+      {attachments.map((a, i) => {
+        const downloadable = replyId != null && a.storedName
+        const Tag = downloadable ? 'a' : 'span'
+        return (
+          <Tag
+            key={i}
+            {...(downloadable
+              ? { href: `/api/cms/attachments/${replyId}/${a.storedName}`, download: a.filename, target: '_blank', rel: 'noreferrer' }
+              : {})}
+            className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 dark:text-gray-400 ${
+              downloadable ? 'hover:bg-black/10 dark:hover:bg-white/20 hover:text-gray-700 dark:hover:text-gray-200' : ''
+            }`}
+          >
+            <Paperclip size={11} />
+            {a.filename}
+            {a.size != null && <span className="text-gray-400 dark:text-gray-500">· {formatSize(a.size)}</span>}
+          </Tag>
+        )
+      })}
     </div>
   )
 }
@@ -119,7 +131,7 @@ export default function MessagesInbox() {
                   <span className="text-xs text-gray-500">{new Date(r.createdAt).toLocaleString()}</span>
                 </div>
                 <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{r.body}</p>
-                <AttachmentChips attachments={r.attachments} />
+                <AttachmentChips replyId={r.id} attachments={r.attachments} />
               </div>
             ))}
 
@@ -139,7 +151,7 @@ export default function MessagesInbox() {
             </div>
             <p className="text-xs text-gray-500 mt-0.5">To: {data.toEmail}</p>
             <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{data.body}</p>
-            <AttachmentChips attachments={data.attachments} />
+            <AttachmentChips replyId={data.id} attachments={data.attachments} />
           </div>
         )}
 
