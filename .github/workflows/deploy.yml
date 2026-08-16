@@ -183,13 +183,10 @@ jobs:
             # whatever dist/cms-dist currently resolve to, then keep the 2
             # next-most-recent non-protected releases for rollback headroom.
             PROTECT="$SHA"
-            if [ -L dist ]; then PROTECT="$PROTECT
-$(basename "$(dirname "$(readlink -f dist)")")"; fi
-            if [ -L cms-dist ]; then PROTECT="$PROTECT
-$(basename "$(dirname "$(readlink -f cms-dist)")")"; fi
+            if [ -L dist ]; then PROTECT="$PROTECT"$'\n'"$(basename "$(dirname "$(readlink -f dist)")")"; fi
+            if [ -L cms-dist ]; then PROTECT="$PROTECT"$'\n'"$(basename "$(dirname "$(readlink -f cms-dist)")")"; fi
 
-            cd releases 2>/dev/null && ls -1dt */ 2>/dev/null | sed 's#/$##' | \
-              grep -vFx -f <(printf '%s\n' "$PROTECT") | tail -n +3 | xargs -r rm -rf
+            cd releases 2>/dev/null && ls -1dt */ 2>/dev/null | sed 's#/$##' | grep -vFx -f <(printf '%s\n' "$PROTECT") | tail -n +3 | xargs -r rm -rf
 
       # Only server/ source ships directly in place (no release folder) —
       # a backend restart is required either way to pick up new code, so
