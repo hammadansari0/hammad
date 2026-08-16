@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
+import EmailReplyParser from 'email-reply-parser';
 import { pool } from '../db.js';
 import { config } from '../config.js';
 
@@ -53,6 +54,21 @@ async function findThreadByFromAddress(fromEmail) {
   return row ? { messageId: row.id, rootReplyId: null } : null;
 }
 
+// Inbound mail is full of quoted history ("On ... wrote:", ">" quote
+// blocks, "Sent from my iPhone" signatures) that the CMS shouldn't show —
+// only the part the person actually typed. Falls back to the raw body if
+// the parser strips everything (e.g. a reply that's ONLY quoted text).
+function extractReplyText(parsed) {
+  const raw = (parsed.text || '').trim() || (parsed.html ? String(parsed.html).replace(/<[^>]+>/g, ' ').trim() : '');
+  if (!raw) return '';
+  try {
+    const visible = new EmailReplyParser().read(raw).getVisibleText().trim();
+    return visible || raw;
+  } catch {
+    return raw;
+  }
+}
+
 async function persistAttachments(attachments) {
   await fs.mkdir(config.emailAttachmentsDir, { recursive: true });
   const meta = [];
@@ -77,16 +93,27 @@ async function processMessage(parsed) {
 
   const inReplyTo = parsed.inReplyTo || null;
   const references = Array.isArray(parsed.references) ? parsed.references : parsed.references ? [parsed.references] : [];
+  const bodyText = extractReplyText(parsed).slice(0, 20000);
 
-  let parent = await findThreadParent(inReplyTo, references);
-  if (!parent) parent = await findThreadByFromAddress(fromEmail);
-  if (!parent) return; // no matching conversation to thread this under — ignore
+  const parent = (await findThreadParent(inReplyTo, references)) ?? (await findThreadByFromAddress(fromEmail));
+
+  if (!parent) {
+    // No existing conversation with this sender — a fresh email straight
+    // to the inbox, not a reply to anything the CMS sent. Surface it the
+    // same way a contact-form submission would, so it's visible and
+    // repliable from the Messages tab.
+    const fromName = parsed.from?.value?.[0]?.name?.trim() || fromEmail;
+    await pool.execute(
+      'INSERT INTO contact_messages (name, email, message, ip_address) VALUES (?, ?, ?, NULL)',
+      [fromName.slice(0, 150), fromEmail, bodyText || '(no message body)']
+    );
+    return;
+  }
 
   const messageId = parent.messageId ?? null;
   const rootReplyId = messageId ? null : parent.rootReplyId ?? parent.id;
 
   const attachmentsMeta = await persistAttachments(parsed.attachments);
-  const bodyText = (parsed.text || '').trim() || (parsed.html ? String(parsed.html).replace(/<[^>]+>/g, ' ').trim() : '');
 
   await pool.execute(
     `INSERT INTO message_replies
@@ -98,7 +125,7 @@ async function processMessage(parsed) {
       config.smtp.user,
       fromEmail,
       parsed.subject || '(no subject)',
-      bodyText.slice(0, 20000),
+      bodyText,
       JSON.stringify(attachmentsMeta),
       parsed.messageId || null,
       inReplyTo,
