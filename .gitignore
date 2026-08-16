@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 
+# Backend (server/) and CMS admin app (cms/)
+server/node_modules
+server/.env
+server/uploads
+cms/node_modules
+cms-dist
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

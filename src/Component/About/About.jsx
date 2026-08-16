@@ -1,56 +1,7 @@
 import { motion } from "framer-motion";
 import { useDarkMode } from "../../context/DarkModeContext";
 
-const technicalSkills = [
-  "React JS",
-  "Node JS",
-  "JavaScript",
-  "Data Structures",
-  "Laravel",
-  "API Integration",
-  "Sqlite",
-  "MySQL",
-  "GitHub",
-  "Github Actions",
-  "MongoDB",
-  "Web Development",
-  "Google Sheets",
-  "Vercel",
-  "Render",
-  "CI/CD",
-  "Js Frameworks",
-  "Testing",
-  "Debugging",
-  "Ubuntu linux",
-  "Docker",
-  "Kubernetes",
-  "Jenkins",
-  "Terraform",
-  "Ansible",
-  "Prometheus",
-  "Grafana",
-];
-
-const softSkills = [
-  "Team player",
-  "Time Management",
-  "Decision Making",
-  "Critical Thinking",
-  "Collaboration",
-  "Problem Solving",
-  "Adaptability",
-  "Leadership",
-  "Attention to detail",
-];
-
-const officeSkills = [
-  "Technical Documentation",
-  "Office Suite",
-  "Email & Internet Handling",
-  "Networking",
-];
-
-export default function About() {
+export default function About({ data }) {
   const { isDarkMode } = useDarkMode();
 
   const glassSkill = `
@@ -74,6 +25,8 @@ export default function About() {
     hover:shadow-purple-500/30
   `;
 
+  const skillGroups = data.skillGroups ?? [];
+
   return (
     <section
       id="about"
@@ -96,7 +49,7 @@ export default function About() {
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          About Me
+          {data.heading}
         </motion.h2>
 
         <div
@@ -111,7 +64,7 @@ export default function About() {
           whileInView={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
         >
-          Full-Stack Web Developer (MERN) | Junior DevOps Engineer
+          {data.subheading}
         </motion.h3>
 
         <motion.p
@@ -120,12 +73,7 @@ export default function About() {
           whileInView={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
         >
-          Computer Science graduate with hands-on experience in full-stack web
-          development, database management, and IT systems. Proficient in modern
-          JavaScript frameworks, RESTful API integration, and deployment tools
-          including Docker, Kubernetes, and AWS. Certified in DevOps practices
-          with strong problem-solving skills, attention to detail, and ability
-          to quickly learn new technologies.
+          {data.bio}
         </motion.p>
 
         <motion.div
@@ -133,71 +81,30 @@ export default function About() {
           whileInView={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
         >
-          {/* Technical Skills */}
-          <h4 className="text-xl font-semibold mb-4">
-            Technical Skills
-          </h4>
+          {skillGroups.map((group, gi) => (
+            <div key={gi}>
+              <h4 className="text-xl font-semibold mb-4">
+                {group.label}
+              </h4>
 
-          <div className="flex flex-wrap gap-3 mb-8">
-            {technicalSkills.map((skill, index) => (
-              <motion.span
-                key={index}
-                whileHover={{ scale: 1.06 }}
-                whileTap={{ scale: 0.95 }}
-                className={`${glassSkill} ${
-                  isDarkMode
-                    ? "bg-white/10 border-white/15"
-                    : "bg-white/40 border-white/50"
-                }`}
-              >
-                {skill}
-              </motion.span>
-            ))}
-          </div>
-
-          {/* Soft Skills */}
-          <h4 className="text-xl font-semibold mb-4">
-            Soft Skills
-          </h4>
-
-          <div className="flex flex-wrap gap-3 mb-8">
-            {softSkills.map((skill, index) => (
-              <motion.span
-                key={index}
-                whileHover={{ scale: 1.06 }}
-                whileTap={{ scale: 0.95 }}
-                className={`${glassSkill} ${
-                  isDarkMode
-                    ? "bg-white/10 border-white/15"
-                    : "bg-white/40 border-white/50"
-                }`}
-              >
-                {skill}
-              </motion.span>
-            ))}
-          </div>
-
-          {/* Office Skills */}
-          <h4 className="text-xl font-semibold mb-4">
-            Office Skills
-          </h4>
-
-          <div className="flex flex-wrap gap-3">
-            {officeSkills.map((skill, index) => (
-              <motion.span
-                key={index}
-                whileHover={{ scale: 1.06 }}
-                whileTap={{ scale: 0.95 }}
-                className={`${glassSkill} ${
-                  isDarkMode
-                    ? "bg-white/10 border-white/15"
-                    : "bg-white/40 border-white/50"
-                }`}
-              >
-                {skill}
-              </motion.span>
-            ))}
-          </div>
+              <div className={`flex flex-wrap gap-3 ${gi < skillGroups.length - 1 ? "mb-8" : ""}`}>
+                {(group.skills ?? []).map((skill, index) => (
+                  <motion.span
+                    key={index}
+                    whileHover={{ scale: 1.06 }}
+                    whileTap={{ scale: 0.95 }}
+                    className={`${glassSkill} ${
+                      isDarkMode
+                        ? "bg-white/10 border-white/15"
+                        : "bg-white/40 border-white/50"
+                    }`}
+                  >
+                    {skill}
+                  </motion.span>
+                ))}
+              </div>
+            </div>
+          ))}
         </motion.div>
       </div>
     </section>

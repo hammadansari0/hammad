@@ -2,16 +2,9 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Github, Linkedin, Moon, Sun } from "lucide-react";
 import { useDarkMode } from "../../context/DarkModeContext";
+import { useSiteContent } from "../../context/SiteContentContext";
 
-const navLinks = [
-  "Home",
-  "About",
-  "Experience",
-  "Education",
-  "Projects",
-  "Contact",
-];
-
+const SOCIAL_ICONS = { github: Github, linkedin: Linkedin };
 
 function IconButton({ icon: Icon, href }) {
   return (
@@ -57,6 +50,12 @@ export default function Header() {
     isDarkMode,
     toggleDarkMode
   } = useDarkMode();
+
+  const { siteSettings, sections } = useSiteContent();
+
+  const logoText = siteSettings?.logoText ?? "Hammad";
+  const navLinks = (sections ?? []).map((s) => ({ label: s.title, href: `#${s.key}` }));
+  const socialLinks = siteSettings?.socialLinks?.filter((l) => SOCIAL_ICONS[l.platform]) ?? [];
 
 
   return (
@@ -130,7 +129,7 @@ export default function Header() {
             text-transparent
           "
         >
-          Hammad
+          {logoText}
         </motion.h1>
 
 
@@ -147,17 +146,17 @@ export default function Header() {
 
             rounded-full
 
-            
 
-          
+
+
           "
         >
 
           {
             navLinks.map((link)=>(
               <motion.a
-                key={link}
-                href={`#${link.toLowerCase()}`}
+                key={link.href}
+                href={link.href}
 
                 whileHover={{
                   y:-2
@@ -211,7 +210,7 @@ export default function Header() {
                     transition-colors
                   `}
                 >
-                  {link}
+                  {link.label}
                 </span>
 
               </motion.a>
@@ -239,15 +238,13 @@ export default function Header() {
             "
           >
 
-            <IconButton
-              icon={Github}
-              href="https://github.com"
-            />
-
-            <IconButton
-              icon={Linkedin}
-              href="https://linkedin.com"
-            />
+            {socialLinks.map((link) => (
+              <IconButton
+                key={link.platform}
+                icon={SOCIAL_ICONS[link.platform]}
+                href={link.url}
+              />
+            ))}
 
           </div>
 
@@ -392,8 +389,8 @@ export default function Header() {
           {
             navLinks.map((link)=>(
               <a
-                key={link}
-                href={`#${link.toLowerCase()}`}
+                key={link.href}
+                href={link.href}
 
                 onClick={()=>setIsOpen(false)}
 
@@ -405,7 +402,7 @@ export default function Header() {
                   transition
                 "
               >
-                {link}
+                {link.label}
               </a>
             ))
           }
@@ -413,15 +410,13 @@ export default function Header() {
 
           <div className="flex gap-3 pt-3">
 
-            <IconButton
-              icon={Github}
-              href="https://github.com"
-            />
-
-            <IconButton
-              icon={Linkedin}
-              href="https://linkedin.com"
-            />
+            {socialLinks.map((link) => (
+              <IconButton
+                key={link.platform}
+                icon={SOCIAL_ICONS[link.platform]}
+                href={link.url}
+              />
+            ))}
 
           </div>
 

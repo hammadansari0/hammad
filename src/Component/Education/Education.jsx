@@ -2,40 +2,19 @@ import { motion } from 'framer-motion';
 import { GraduationCap } from 'lucide-react';
 import { useDarkMode } from '../../context/DarkModeContext';
 
-const educationData = [
-  {
-    institution: 'GIET University',
-    degree: 'B.Tech CSE',
-    duration: '2021 – 2025',
-    gpa: 'GPA: 7.82/10.0',
-    details: 'Major with Web Development'
-  },
-  {
-    institution: 'Trinity International College',
-    degree: 'High School',
-    duration: '2018 – 2020',
-    gpa: 'GPA: 2.77/4.0',
-    details: ''
-  },
-];
-
-export default function Education() {
+export default function Education({ data }) {
   const { isDarkMode } = useDarkMode();
 
   const sectionBg = isDarkMode ? 'bg-gray-900 text-white' : 'bg-white text-black';
-  const boxBg = isDarkMode
-    ? "bg-white/5 border border-white/10"
-    : "bg-white/20 border border-white/30";
-
-  const badgeBg = isDarkMode
-    ? "bg-white/10 border border-white/15 text-gray-300"
-    : "bg-white/40 border border-white/40 text-gray-700";
   const gpaText = isDarkMode ? 'text-gray-300' : 'text-gray-700';
+
+  const items = data.items ?? [];
 
   return (
     <section
       id="education"
-      className={`relative overflow-hidden bg-[url('/src/assets/experience.svg')] bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}
+      style={{ backgroundImage: `url(${data.backgroundImage})` }}
+      className={`relative overflow-hidden bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}
     >
       {/* Background Glow */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -50,7 +29,7 @@ export default function Education() {
         transition={{ duration: 0.6 }}
         viewport={{ once: false }}
       >
-        Education
+        {data.heading}
         <span className="block w-20 h-1 bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 mx-auto mt-2 rounded-full" />
       </motion.h2>
 
@@ -59,7 +38,7 @@ export default function Education() {
         <div className="absolute left-1/2 -translate-x-1/2 h-full w-1 rounded-full bg-gradient-to-b from-purple-500 via-pink-500 to-indigo-500" />
 
         <div className="space-y-16">
-          {educationData.map((edu, idx) => {
+          {items.map((edu, idx) => {
             const isLeft = idx % 2 === 0;
 
             return (

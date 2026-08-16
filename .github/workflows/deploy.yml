@@ -51,16 +51,57 @@ jobs:
       - name: Build Vite Application
         run: npm run build
 
-      - name: Deploy to cPanel via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      - name: Install CMS Dependencies
+        working-directory: cms
+        run: npm ci
+
+      - name: Build CMS Admin App
+        working-directory: cms
+        run: npm run build
+
+      - name: Install Backend Dependencies
+        working-directory: server
+        run: npm ci --omit=dev
+
+      # Vite hashes asset filenames per build, so stale files from previous
+      # builds would otherwise accumulate forever since SCP only adds/
+      # overwrites, never deletes. Clear both dirs before re-uploading.
+      - name: Clear previous build output on server
+        uses: appleboy/ssh-action@v1.0.3
         with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: ./dist/
-          server-dir: ./
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: rm -rf ~/hammad-app/dist ~/hammad-app/cms-dist
+
+      # The Node app root (~/hammad-app) lives outside the FTP account's jail
+      # (which is scoped to public_html), so deployment goes over SSH/SCP
+      # instead of FTP. Only dist/, cms-dist/, server/ (minus node_modules,
+      # .env, uploads — all of which only exist on the server) and app.js
+      # need to ship; the app root's other runtime-only paths are untouched.
+      - name: Deploy build output and backend source via SCP
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "dist/*,cms-dist/*,app.js,server/src/*,server/migrations/*,server/package.json,server/package-lock.json,server/.env.example"
+          target: "~/hammad-app"
+          strip_components: 0
+          overwrite: true
+
+      - name: Install backend dependencies and restart cPanel Node App
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            APP_DIR=~/hammad-app
+            NODEVENV_ACTIVATE=$(find ~/nodevenv -maxdepth 4 -name activate | head -n1)
+            source "$NODEVENV_ACTIVATE"
+            cd "$APP_DIR/server" && npm ci --omit=dev
+            mkdir -p "$APP_DIR/tmp" && touch "$APP_DIR/tmp/restart.txt"
 
       - name: Send Success Email
         if: success()

@@ -2,61 +2,19 @@ import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FolderGit2, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
 import { useDarkMode } from '../../context/DarkModeContext';
-import sampleImg from '../../assets/sample.jpg';
 
-const projects = [
-  {
-    name: 'EMS Frontend',
-    description: 'Built a full-stack application with Next.js featuring secure authentication, token verification, RBAC, and responsive UI.',
-    link: 'https://ems-frontend-mbgu.vercel.app/',
-    // github: 'https://github.com/hammadansari0/hammad',
-    image: sampleImg,
-  },
-  {
-    name: 'Next E-store(E-commerce)',
-    description: 'Full-stack e-commerce app in Next.js with cart, orders, admin panel. Uses MongoDB, Clerk, Inngest, Cloudinary. Deployed on Vercel.',
-    link: 'https://next-ecommerce-ten-eta.vercel.app/',
-    github: 'https://github.com/hammadansari0/next-ecommerce',
-    image: sampleImg,
-  },
-  {
-    name: 'UI for Hospital Management',
-    description: 'A responsive hospital management UI built in React with effective state management, ensuring a seamless and user-friendly experience.',
-    link: 'https://hms-sandy.vercel.app/',
-    github: 'https://github.com/hammadansari0/hms',
-    image: sampleImg,
-  }, {
-    name: 'Website for Brother Textile Industry',
-    description: 'A modern website built for Brother Textile Industry to showcase their products and strengthen their digital presence.',
-    link: 'https://btextile.com.np/',
-    github: 'https://github.com/hammadansari0/btextile',
-    image: sampleImg,
-  },
-  {
-    name: 'Finance Tracker API',
-    description: 'A Backend Project built in Nest Js for tracking financial transactions with features for categorization, reporting, and data visualization.',
-    image: sampleImg,
-    github: 'https://github.com/hammadansari0/finance-tracker',
-  },
-  {
-    name: 'CICD Pipeline for Microservice Application',
-    description: 'A complete three-tier web application built using modern DevOps practices and containerized infrastructure.',
-    image: sampleImg,
-    github: 'https://github.com/hammadansari0/devops-vote-cicd',
-  },
-];
-
-export default function Projects() {
+export default function Projects({ data }) {
   const { isDarkMode } = useDarkMode();
 
   const sectionBg = isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-100 text-black';
-  const cardBg = isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-black';
   const descText = isDarkMode ? 'text-gray-300' : 'text-gray-700';
   const linkColor = isDarkMode ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-500';
 
   const [expandedCard, setExpandedCard] = useState(null);
 
   const cardRefs = useRef([]);
+
+  const projects = data.items ?? [];
 
   useEffect(() => {
     function handleOutsideClick(e) {
@@ -92,7 +50,7 @@ export default function Projects() {
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
-        Projects
+        {data.heading}
         <span className="block w-20 h-1 bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 mx-auto mt-2 rounded-full" />
       </motion.h2>
 
@@ -193,9 +151,9 @@ export default function Projects() {
 
                 <div className="flex justify-between items-center mt-auto pt-5">
 
-                  {project.link ? (
+                  {project.liveUrl ? (
                     <a
-                      href={project.link}
+                      href={project.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`${linkColor} inline-flex items-center font-medium text-sm`}
@@ -207,9 +165,9 @@ export default function Projects() {
                     <div />
                   )}
 
-                  {project.github && (
+                  {project.githubUrl && (
                     <motion.a
-                      href={project.github}
+                      href={project.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       whileHover={{ scale: 1.05 }}

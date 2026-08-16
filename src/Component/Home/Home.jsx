@@ -2,32 +2,15 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Github, Linkedin, Mail, Phone } from "lucide-react";
 import { useDarkMode } from "../../context/DarkModeContext";
-import profilePic from "../../assets/hammad.png";
 
-const socialIcons = [
-  {
-    icon: Github,
-    href: "https://github.com/hammadansari0/",
-    color: "text-gray-500",
-  },
-  {
-    icon: Linkedin,
-    href: "https://www.linkedin.com/in/hammad-ansari001/",
-    color: "text-indigo-500",
-  },
-  {
-    icon: Mail,
-    href: "mailto:info@hammadansari.com.np",
-    color: "text-red-500",
-  },
-  {
-    icon: Phone,
-    href: "https://wa.link/xuy47a",
-    color: "text-green-500",
-  },
-];
+const PLATFORM_ICONS = {
+  github: { icon: Github, color: "text-gray-500" },
+  linkedin: { icon: Linkedin, color: "text-indigo-500" },
+  mail: { icon: Mail, color: "text-red-500" },
+  whatsapp: { icon: Phone, color: "text-green-500" },
+};
 
-export default function Home() {
+export default function Home({ data }) {
   const { isDarkMode } = useDarkMode();
 
   const bgColor = isDarkMode
@@ -39,7 +22,7 @@ export default function Home() {
     : "text-gray-600";
 
   const [typedText, setTypedText] = useState("");
-  const fullText = "Hello, I'm ";
+  const fullText = data.greetingTyped ?? "Hello, I'm ";
 
   useEffect(() => {
     let i = 0;
@@ -60,12 +43,15 @@ export default function Home() {
     }, 150);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [fullText]);
+
+  const socialLinks = data.socialLinks ?? [];
 
   return (
     <section
       id="home"
-      className={`relative overflow-hidden bg-[url('/src/assets/background.svg')] bg-no-repeat bg-cover bg-center min-h-screen flex items-center justify-center px-6 py-12 ${bgColor}`}
+      style={{ backgroundImage: `url(${data.backgroundImage})` }}
+      className={`relative overflow-hidden bg-no-repeat bg-cover bg-center min-h-screen flex items-center justify-center px-6 py-12 ${bgColor}`}
     >
       {/* Background Glow */}
       <div className="absolute inset-0 pointer-events-none">
@@ -93,19 +79,18 @@ export default function Home() {
           </motion.h2>
 
           <h1 className="text-4xl sm:text-5xl font-poppins font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-pink-500 to-indigo-500 mb-4">
-            Hammad Ansari
+            {data.name}
           </h1>
 
           <p className={`font-poppins mb-6 leading-7 ${textMuted}`}>
-            A dedicated full-stack developer skilled in the MERN stack, with a
-            growing enthusiasm for DevOps and scalable deployment practices.
+            {data.tagline}
           </p>
 
           {/* Glass Button */}
           <button
             onClick={() =>
               document
-                .getElementById("contact")
+                .getElementById(data.ctaScrollTarget || "contact")
                 ?.scrollIntoView({ behavior: "smooth" })
             }
             className={`
@@ -130,44 +115,48 @@ export default function Home() {
               hover:shadow-purple-500/40
             `}
           >
-            Get In Touch
+            {data.ctaLabel}
           </button>
 
           {/* Glass Social Icons */}
           <div className="flex gap-4">
-            {socialIcons.map(({ icon: Icon, href, color }, i) => (
-              <motion.a
-                key={i}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                whileHover={{ scale: 1.12, y: -4 }}
-                whileTap={{ scale: 0.92 }}
-                className={`
-                  w-12 h-12
-                  mt-4
-                  flex items-center justify-center
-                  rounded-full
+            {socialLinks.map((link, i) => {
+              const meta = PLATFORM_ICONS[link.platform] ?? PLATFORM_ICONS.mail;
+              const Icon = meta.icon;
+              return (
+                <motion.a
+                  key={i}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  whileHover={{ scale: 1.12, y: -4 }}
+                  whileTap={{ scale: 0.92 }}
+                  className={`
+                    w-12 h-12
+                    mt-4
+                    flex items-center justify-center
+                    rounded-full
 
-                  backdrop-blur-xl
+                    backdrop-blur-xl
 
-                  ${
-                    isDarkMode
-                      ? "bg-white/10 border border-white/15"
-                      : "bg-white/30 border border-white/40"
-                  }
+                    ${
+                      isDarkMode
+                        ? "bg-white/10 border border-white/15"
+                        : "bg-white/30 border border-white/40"
+                    }
 
-                  shadow-lg
-                  transition-all
-                  duration-300
-                  hover:shadow-purple-500/30
+                    shadow-lg
+                    transition-all
+                    duration-300
+                    hover:shadow-purple-500/30
 
-                  ${color}
-                `}
-              >
-                <Icon size={20} />
-              </motion.a>
-            ))}
+                    ${meta.color}
+                  `}
+                >
+                  <Icon size={20} />
+                </motion.a>
+              );
+            })}
           </div>
         </motion.div>
 
@@ -204,8 +193,8 @@ export default function Home() {
               `}
             >
               <img
-                src={profilePic}
-                alt="Hammad Ansari"
+                src={data.profileImage}
+                alt={data.name}
                 className="w-full h-full rounded-full object-cover"
               />
             </div>

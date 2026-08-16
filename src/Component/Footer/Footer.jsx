@@ -2,9 +2,24 @@ import { motion } from "framer-motion";
 import { Github, Linkedin, Mail } from "lucide-react";
 import { Link } from "react-scroll";
 import { useDarkMode } from "../../context/DarkModeContext";
+import { useSiteContent } from "../../context/SiteContentContext";
+
+const SOCIAL_ICONS = {
+  github: { icon: Github, hoverShadow: "hover:shadow-purple-500/20", color: "" },
+  linkedin: { icon: Linkedin, hoverShadow: "hover:shadow-blue-500/20", color: "text-[#0A66C2]" },
+};
 
 export default function Footer() {
   const { isDarkMode } = useDarkMode();
+  const { siteSettings, sections } = useSiteContent();
+
+  const brandName = siteSettings?.footerBrandName ?? "Hammad.";
+  const tagline = siteSettings?.footerTagline ?? "";
+  const connectBlurb = siteSettings?.footerConnectBlurb ?? "";
+  const copyrightName = siteSettings?.footerCopyrightName ?? "Hammad.";
+  const email = siteSettings?.socialLinks?.find((l) => l.platform === "mail")?.url?.replace("mailto:", "") ?? "";
+  const navItems = (sections ?? []).map((s) => ({ label: s.title, key: s.key }));
+  const socialLinks = siteSettings?.socialLinks?.filter((l) => SOCIAL_ICONS[l.platform]) ?? [];
 
   return (
     <footer
@@ -30,7 +45,7 @@ export default function Footer() {
           {/* ================= Left ================= */}
           <div>
             <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 bg-clip-text text-transparent">
-              Hammad.
+              {brandName}
             </h1>
 
             <p
@@ -38,44 +53,44 @@ export default function Footer() {
                 isDarkMode ? "text-gray-400" : "text-gray-600"
               }`}
             >
-              Passionate developer crafting sleek and elegant web experiences
-              with the MERN stack while focusing on beautiful user interfaces
-              and exceptional user experiences.
+              {tagline}
             </p>
 
             {/* Glass Email Badge */}
-            <div
-              className={`group mt-8 inline-flex items-center gap-4 rounded-full px-5 py-3
-              backdrop-blur-2xl
-              transition-all duration-300
-              hover:-translate-y-1
-              hover:scale-[1.02]
-              ${
-                isDarkMode
-                  ? "bg-white/5 border border-white/10 hover:bg-white/10"
-                  : "bg-white/20 border border-white/30 hover:bg-white/30"
-              }
-              shadow-lg hover:shadow-purple-500/20`}
-            >
+            {email && (
               <div
-                className={`w-11 h-11 rounded-full flex items-center justify-center
+                className={`group mt-8 inline-flex items-center gap-4 rounded-full px-5 py-3
+                backdrop-blur-2xl
+                transition-all duration-300
+                hover:-translate-y-1
+                hover:scale-[1.02]
                 ${
                   isDarkMode
-                    ? "bg-white/5 border border-white/10"
-                    : "bg-white/20 border border-white/30"
-                }`}
+                    ? "bg-white/5 border border-white/10 hover:bg-white/10"
+                    : "bg-white/20 border border-white/30 hover:bg-white/30"
+                }
+                shadow-lg hover:shadow-purple-500/20`}
               >
-                <Mail size={18} className="text-purple-500" />
-              </div>
+                <div
+                  className={`w-11 h-11 rounded-full flex items-center justify-center
+                  ${
+                    isDarkMode
+                      ? "bg-white/5 border border-white/10"
+                      : "bg-white/20 border border-white/30"
+                  }`}
+                >
+                  <Mail size={18} className="text-purple-500" />
+                </div>
 
-              <span
-                className={`text-sm ${
-                  isDarkMode ? "text-gray-300" : "text-gray-700"
-                }`}
-              >
-                info@hammadansari.com.np
-              </span>
-            </div>
+                <span
+                  className={`text-sm ${
+                    isDarkMode ? "text-gray-300" : "text-gray-700"
+                  }`}
+                >
+                  {email}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* ================= Navigation ================= */}
@@ -91,17 +106,10 @@ export default function Footer() {
                 isDarkMode ? "text-gray-400" : "text-gray-600"
               }`}
             >
-              {[
-                "Home",
-                "About",
-                "Experience",
-                "Education",
-                "Projects",
-                "Contact",
-              ].map((item, index) => (
-                <li key={index}>
+              {navItems.map((item) => (
+                <li key={item.key}>
                   <Link
-                    to={item.toLowerCase()}
+                    to={item.key}
                     smooth={true}
                     duration={500}
                     className="group inline-flex cursor-pointer items-center gap-3 transition-all duration-300 hover:text-purple-500"
@@ -109,7 +117,7 @@ export default function Footer() {
                     <span className="h-2 w-2 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 opacity-0 scale-0 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100" />
 
                     <span className="group-hover:translate-x-1 transition-transform duration-300">
-                      {item}
+                      {item.label}
                     </span>
                   </Link>
                 </li>
@@ -130,49 +138,36 @@ export default function Footer() {
                 isDarkMode ? "text-gray-400" : "text-gray-600"
               }`}
             >
-              Let's build something amazing together.
+              {connectBlurb}
             </p>
 
             <div className="flex md:justify-end gap-5 mt-8">
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noreferrer"
-                className={`group w-14 h-14 rounded-full flex items-center justify-center
-                backdrop-blur-2xl transition-all duration-300
-                hover:-translate-y-2 hover:scale-110
-                ${
-                  isDarkMode
-                    ? "bg-white/5 border border-white/10 hover:bg-white/10"
-                    : "bg-white/20 border border-white/30 hover:bg-white/30"
-                }
-                shadow-lg hover:shadow-purple-500/20`}
-              >
-                <Github
-                  size={22}
-                  className="transition-transform duration-300 group-hover:scale-110"
-                />
-              </a>
-
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noreferrer"
-                className={`group w-14 h-14 rounded-full flex items-center justify-center
-                backdrop-blur-2xl transition-all duration-300
-                hover:-translate-y-2 hover:scale-110
-                ${
-                  isDarkMode
-                    ? "bg-white/5 border border-white/10 hover:bg-white/10"
-                    : "bg-white/20 border border-white/30 hover:bg-white/30"
-                }
-                shadow-lg hover:shadow-blue-500/20`}
-              >
-                <Linkedin
-                  size={22}
-                  className="text-[#0A66C2] transition-transform duration-300 group-hover:scale-110"
-                />
-              </a>
+              {socialLinks.map((link) => {
+                const meta = SOCIAL_ICONS[link.platform];
+                const Icon = meta.icon;
+                return (
+                  <a
+                    key={link.platform}
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`group w-14 h-14 rounded-full flex items-center justify-center
+                    backdrop-blur-2xl transition-all duration-300
+                    hover:-translate-y-2 hover:scale-110
+                    ${
+                      isDarkMode
+                        ? "bg-white/5 border border-white/10 hover:bg-white/10"
+                        : "bg-white/20 border border-white/30 hover:bg-white/30"
+                    }
+                    shadow-lg ${meta.hoverShadow}`}
+                  >
+                    <Icon
+                      size={22}
+                      className={`${meta.color} transition-transform duration-300 group-hover:scale-110`}
+                    />
+                  </a>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -191,11 +186,11 @@ export default function Footer() {
           >
             © {new Date().getFullYear()}{" "}
             <span className="font-semibold bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 bg-clip-text text-transparent">
-              Hammad.
+              {copyrightName}
             </span>{" "}
             All rights reserved.
           </p>
-        
+
         </div>
       </motion.div>
     </footer>

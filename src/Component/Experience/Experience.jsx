@@ -2,49 +2,23 @@ import { motion } from "framer-motion";
 import { Briefcase } from "lucide-react";
 import { useDarkMode } from "../../context/DarkModeContext";
 
-const experiences = [
-  {
-    company: 'Ultimate Coder',
-    role: 'Frontend Intern',
-    duration: 'Apr 2025 – May 2025',
-    details: [
-      'Integrated and tested 10+ RESTful APIs within frontend applications, ensuring seamless data flow and reducing integration issues.',
-      'Collaborated with backend teams to implement API endpoints per business requirements, enhancing user experience by ~25%. ',
-      'Implemented secure authentication using Bearer Tokens and utilized Postman for API testing and validation.',
-    ],
-  },
-  {
-    company: 'Ultimate Coder',
-    role: 'Next.js Developer',
-    duration: 'Dec 2025 – Apr 2026',
-    details: [
-      'Designed and implemented 10+ dynamic pages and reusable UI components, reducing development time for new features by ~30%',
-      'Integrated 15+ RESTful APIs to enable seamless data exchange, minimizing data latency and improving application responsiveness.',
-      'Implemented JWT-based session management and role-based access control (RBAC) to ensure secure user authentication and minimize unauthorized access risks.',
-    ],
-  },
-];
-
-export default function Experience() {
+export default function Experience({ data }) {
   const { isDarkMode } = useDarkMode();
 
   const sectionBg = isDarkMode ? "bg-gray-900 text-white" : "bg-gray-50 text-black";
-  const boxBg = isDarkMode
-  ? "bg-white/5 border border-white/10"
-  : "bg-white/20 border border-white/30";
-  const badgeBg = isDarkMode
-  ? "bg-white/10 border border-white/15 text-gray-300"
-  : "bg-white/40 border border-white/40 text-gray-700";
-  const listText = isDarkMode ? "text-gray-300" : "text-gray-700";
   const roleColor = isDarkMode ? "text-indigo-300" : "text-indigo-600";
+  const listText = isDarkMode ? "text-gray-300" : "text-gray-700";
   const lineColor = isDarkMode
   ? "bg-gradient-to-b from-purple-400 via-pink-400 to-indigo-400"
   : "bg-gradient-to-b from-purple-500 via-pink-500 to-indigo-500";
 
+  const items = data.items ?? [];
+
   return (
     <section
       id="experience"
-      className={`relative overflow-hidden bg-[url('/src/assets/experience.svg')] bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}
+      style={{ backgroundImage: `url(${data.backgroundImage})` }}
+      className={`relative overflow-hidden bg-no-repeat bg-cover bg-center w-full min-h-screen px-4 sm:px-8 md:px-16 py-16 ${sectionBg}`}
     >
       {/* Background Glow */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -59,7 +33,7 @@ export default function Experience() {
         transition={{ duration: 0.6 }}
         viewport={{ once: false }}
       >
-        Work Experience
+        {data.heading}
         <span className={`block w-20 h-1 mx-auto mt-2 rounded-full ${lineColor}`} />
       </motion.h2>
 
@@ -70,7 +44,7 @@ export default function Experience() {
         />
 
         <div className="space-y-16">
-          {experiences.map((exp, idx) => {
+          {items.map((exp, idx) => {
             const isLeft = idx % 2 === 0;
 
             return (
@@ -211,7 +185,7 @@ export default function Experience() {
                     <ul
                       className={`relative list-disc ml-5 space-y-2 text-sm leading-7 ${listText}`}
                     >
-                      {exp.details.map((item, i) => (
+                      {(exp.bullets ?? []).map((item, i) => (
                         <li key={i}>{item}</li>
                       ))}
                     </ul>

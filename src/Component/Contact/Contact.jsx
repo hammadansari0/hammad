@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-// import axios from "axios";
+import axios from "axios";
 import {
   Linkedin,
   Github,
@@ -7,60 +7,34 @@ import {
   Send,
   Phone,
   Loader2,
+  CheckCircle2,
 } from "lucide-react";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { useState } from "react";
 
-export default function ContactUs() {
+const PLATFORM_ICONS = {
+  linkedin: { icon: Linkedin, color: "text-[#0A66C2]", shadow: "hover:shadow-blue-500/30" },
+  github: { icon: Github, color: "", shadow: "hover:shadow-purple-500/30" },
+  instagram: { icon: Instagram, color: "text-pink-500", shadow: "hover:shadow-pink-500/30" },
+  whatsapp: { icon: Phone, color: "text-green-500", shadow: "hover:shadow-green-500/30" },
+};
+
+export default function Contact({ data }) {
   const { isDarkMode } = useDarkMode();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
   const sectionBg = isDarkMode ? "bg-gray-900 text-white" : "bg-white text-black";
   const formBg = isDarkMode ? "bg-gray-800" : "bg-gray-100";
   const inputBg = isDarkMode ? "bg-gray-700 border-gray-600 text-white" : "bg-white border-gray-300";
   const focusRing = isDarkMode ? "focus:ring-indigo-400" : "focus:ring-indigo-500";
   const socialText = isDarkMode ? "text-gray-300" : "text-gray-700";
-  const lineColor = isDarkMode ? "bg-indigo-400" : "bg-indigo-500";
+
+  const socialLinks = data.socialLinks ?? [];
 
   const validateEmail = (email) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
-  // const handleSubmit = (e) => {
-  //   e.preventDefault();
-  //   const name = e.target.name.value.trim();
-  //   const email = e.target.email.value.trim();
-  //   const message = e.target.message.value.trim();
-
-  //   if (!name || !email || !message) {
-  //     setError("Please fill in all fields.");
-  //     return;
-  //   }
-  //   if (!validateEmail(email)) {
-  //     setError("Please enter a valid email address.");
-  //     return;
-  //   }
-
-  //   setError("");
-  //   setLoading(true);
-
-  //   const formattedMsg = `Name: ${name}%0AEmail: ${email}%0AMessage: ${message}`;
-  //   const whatsappURL = `https://wa.me/919122721472?text=${formattedMsg}`;
-
-  //   if (/Android|iPhone/i.test(navigator.userAgent)) {
-  //     window.open(whatsappURL, "_blank");
-  //     setLoading(false);
-  //   } else {
-  //     const newTab = window.open(whatsappURL, "_blank");
-  //     setTimeout(() => {
-  //       if (!newTab || newTab.closed || typeof newTab.closed === "undefined") {
-  //         const mailtoURL = `mailto:official.hammadansari@gmail.com?subject=Contact%20Form&body=${formattedMsg}`;
-  //         window.location.href = mailtoURL;
-  //       }
-  //       setLoading(false);
-  //     }, 1500);
-  //   }
-  // };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -68,45 +42,37 @@ export default function ContactUs() {
     const email = e.target.email.value.trim();
     const message = e.target.message.value.trim();
 
-    if (!name || !email || !message) return alert("All fields are required");
-    console.log(`Name=${name}&Email=${email}&message=${message}`);
+    if (!name || !email || !message) {
+      setError("Please fill in all fields.");
+      return;
+    }
+    if (!validateEmail(email)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
 
-    const URL = "https://script.google.com/macros/s/AKfycbxX_G56ewwUYPf4ruFc7R2bV6LBQgHVEorkDXH2cy7SQI3Y6MO48-G_hjg38-a_nFZLMg/exec"
-    fetch(URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: (`Name=${name}&Email=${email}&Message=${message}`)
-    }).then(res => res.text()).then(data => {
-      // alert(data)
-      e.target.name.value = ''
-      e.target.email.value = ''
-      e.target.message.value = ''
-    }).catch(error => console.log(error))
-    // try {
-    //   const response = await axios.post("https://script.google.com/macros/s/AKfycbxX_G56ewwUYPf4ruFc7R2bV6LBQgHVEorkDXH2cy7SQI3Y6MO48-G_hjg38-a_nFZLMg/exec", payload, {
-    //     headers: {
-    //       "Content-Type": "application/json"
-    //     }
-    //   });
+    setError("");
+    setSuccess(false);
+    setLoading(true);
 
-    //   if (response.data.result === "success") {
-    //     alert("Message sent successfully!");
-    //     e.target.reset();
-    //   } else {
-    //     alert("Failed to send message.");
-    //   }
-    // } catch (err) {
-    //   console.error(err);
-    //   alert("Error sending message.");
-    // }
+    try {
+      await axios.post("/api/contact", { name, email, message });
+      setSuccess(true);
+      e.target.reset();
+    } catch (err) {
+      setError(
+        err?.response?.data?.error ||
+          "Something went wrong sending your message. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
-
-
 
   return (
     <section
       id="contact"
-      className={`relative bg-[url('/src/assets/contactus.svg')] bg-no-repeat bg-cover bg-center min-h-screen px-4 sm:px-8 md:px-16 py-20 overflow-hidden ${sectionBg}`}
+      className={`relative bg-[url('/assets/contactus.svg')] bg-no-repeat bg-cover bg-center min-h-screen px-4 sm:px-8 md:px-16 py-20 overflow-hidden ${sectionBg}`}
     >
       {/* Glass Glow Orbs (keeps existing SVG background) */}
       <div className="absolute top-20 left-10 w-72 h-72 bg-purple-500/15 blur-[120px] rounded-full pointer-events-none" />
@@ -119,7 +85,7 @@ export default function ContactUs() {
         transition={{ duration: 0.6 }}
         viewport={{ once: false }}
       >
-        Contact Me
+        {data.heading}
 
         {/* Premium Gradient Underline */}
         <span className="block w-24 h-1 mx-auto mt-3 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500" />
@@ -238,6 +204,13 @@ export default function ContactUs() {
             <p className="text-red-500 text-sm -mt-2">{error}</p>
           )}
 
+          {success && (
+            <p className="flex items-center gap-2 text-green-500 text-sm -mt-2">
+              <CheckCircle2 size={16} />
+              Thanks for reaching out — I'll get back to you shortly!
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -303,65 +276,30 @@ export default function ContactUs() {
           <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-white/10 via-transparent to-transparent pointer-events-none" />
 
           <p className={`text-lg max-w-md mx-auto leading-8 ${socialText}`}>
-            You can also reach me on my social platforms:
+            {data.blurb}
           </p>
 
           <div className="flex justify-center gap-5 mt-10 flex-wrap">
-            <a
-              href="https://www.linkedin.com/in/hammad-ansari001/"
-              target="_blank"
-              rel="noreferrer"
-              className="group"
-            >
-              <div className="w-12 h-12 rounded-full backdrop-blur-2xl bg-white/10 border border-white/20 flex items-center justify-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:scale-110 hover:shadow-blue-500/30">
-                <Linkedin
-                  size={20}
-                  className="text-[#0A66C2] transition-transform duration-300 group-hover:scale-110"
-                />
-              </div>
-            </a>
-
-            <a
-              href="https://github.com/hammadansari0/"
-              target="_blank"
-              rel="noreferrer"
-              className="group"
-            >
-              <div className="w-12 h-12 rounded-full backdrop-blur-2xl bg-white/10 border border-white/20 flex items-center justify-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:scale-110 hover:shadow-purple-500/30">
-                <Github
-                  size={20}
-                  className="transition-transform duration-300 group-hover:scale-110"
-                />
-              </div>
-            </a>
-
-            <a
-              href="https://www.instagram.com/hammad__ansari__/"
-              target="_blank"
-              rel="noreferrer"
-              className="group"
-            >
-              <div className="w-12 h-12 rounded-full backdrop-blur-2xl bg-white/10 border border-white/20 flex items-center justify-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:scale-110 hover:shadow-pink-500/30">
-                <Instagram
-                  size={20}
-                  className="text-pink-500 transition-transform duration-300 group-hover:scale-110"
-                />
-              </div>
-            </a>
-
-            <a
-              href="https://wa.link/xuy47a"
-              target="_blank"
-              rel="noreferrer"
-              className="group"
-            >
-              <div className="w-12 h-12 rounded-full backdrop-blur-2xl bg-white/10 border border-white/20 flex items-center justify-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:scale-110 hover:shadow-green-500/30">
-                <Phone
-                  size={20}
-                  className="text-green-500 transition-transform duration-300 group-hover:scale-110"
-                />
-              </div>
-            </a>
+            {socialLinks.map((link) => {
+              const meta = PLATFORM_ICONS[link.platform] ?? PLATFORM_ICONS.github;
+              const Icon = meta.icon;
+              return (
+                <a
+                  key={link.platform}
+                  href={link.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group"
+                >
+                  <div className={`w-12 h-12 rounded-full backdrop-blur-2xl bg-white/10 border border-white/20 flex items-center justify-center shadow-lg transition-all duration-300 hover:-translate-y-2 hover:scale-110 ${meta.shadow}`}>
+                    <Icon
+                      size={20}
+                      className={`${meta.color} transition-transform duration-300 group-hover:scale-110`}
+                    />
+                  </div>
+                </a>
+              );
+            })}
           </div>
         </motion.div>
       </div>

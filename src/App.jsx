@@ -5,83 +5,63 @@ import About from "./Component/About/About";
 import Experience from "./Component/Experience/Experience";
 import Education from "./Component/Education/Education";
 import Projects from "./Component/Projects/Projects";
-import ContactUs from "./Component/Contactus/Contactus";
+import Contact from "./Component/Contact/Contact";
+import CustomSection from "./Component/CustomSection/CustomSection";
 import Footer from "./Component/Footer/Footer";
 import { useDarkMode } from "./context/DarkModeContext";
+import { useSiteContent } from "./context/SiteContentContext";
 
 const sectionVariants = {
   hidden: { opacity: 0, y: 40 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6 } },
 };
 
+const BUILTIN_COMPONENTS = {
+  home: Home,
+  about: About,
+  experience: Experience,
+  education: Education,
+  projects: Projects,
+  contact: Contact,
+};
+
 function App() {
   const { isDarkMode } = useDarkMode();
+  const { sections, loading, isPreview } = useSiteContent();
+
   return (
-    
     <div className={isDarkMode ? "dark bg-gray-900 text-white":"min-h-screen bg-gray-100 text-gray-900 scroll-smooth"}>
+      {isPreview && (
+        <div className="sticky top-0 z-[60] bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 text-white text-center text-sm py-2 px-4 font-medium">
+          Preview mode — showing unpublished drafts. Visitors see the published version.
+        </div>
+      )}
       <Header />
-      
-      <motion.section
-        id="home"
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-      >
-        <Home />
-      </motion.section>
 
-      <motion.section
-        id="about"
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-      >
-        <About />
-      </motion.section>
+      {loading ? (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full border-4 border-purple-500/30 border-t-purple-500 animate-spin" />
+        </div>
+      ) : (
+        sections.map((section) => {
+          const Cmp = BUILTIN_COMPONENTS[section.type] ?? CustomSection;
+          return (
+            <motion.section
+              key={section.key}
+              id={section.key}
+              variants={sectionVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+            >
+              <Cmp data={section.content} />
+            </motion.section>
+          );
+        })
+      )}
 
-      <motion.section
-        id="experience"
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-      >
-        <Experience />
-      </motion.section>
-
-      <motion.section
-        id="education"
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-      >
-        <Education />
-      </motion.section>
-
-      <motion.section
-        id="projects"
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-      >
-        <Projects />
-      </motion.section>
-      <motion.section
-        id="projects"
-        variants={sectionVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.2 }}
-      >
-        <ContactUs />
-      </motion.section>
       <Footer />
     </div>
-
   );
 }
 
