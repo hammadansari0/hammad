@@ -4,6 +4,13 @@ import api from '../api/client'
 import { useBreadcrumbs } from '../context/BreadcrumbContext'
 import ComposeModal from './ComposeModal'
 
+function formatSize(bytes) {
+  if (!bytes && bytes !== 0) return ''
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)}KB`
+  return `${bytes}B`
+}
+
 function AttachmentChips({ attachments }) {
   if (!attachments?.length) return null
   return (
@@ -12,6 +19,7 @@ function AttachmentChips({ attachments }) {
         <span key={i} className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 dark:text-gray-400">
           <Paperclip size={11} />
           {a.filename}
+          {a.size != null && <span className="text-gray-400 dark:text-gray-500">· {formatSize(a.size)}</span>}
         </span>
       ))}
     </div>

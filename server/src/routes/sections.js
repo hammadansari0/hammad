@@ -4,6 +4,7 @@ import { upload } from '../middleware/upload.js';
 import { emailUpload } from '../middleware/emailUpload.js';
 import { getTransporter } from '../email/transporter.js';
 import { renderComposeEmail } from '../email/templates/composeEmail.js';
+import { renderReplyEmail } from '../email/templates/replyEmail.js';
 import { config } from '../config.js';
 
 export const cmsRouter = Router();
@@ -311,7 +312,7 @@ cmsRouter.post('/messages/:id/reply', emailUpload.array('attachments', 5), async
   if (!transporter) return res.status(503).json({ error: 'Email sending is not configured.' });
 
   try {
-    const [[msg]] = await pool.query('SELECT email FROM contact_messages WHERE id = ?', [req.params.id]);
+    const [[msg]] = await pool.query('SELECT name, email FROM contact_messages WHERE id = ?', [req.params.id]);
     if (!msg) return res.status(404).json({ error: 'Message not found.' });
 
     const attachments = (req.files ?? []).map((f) => ({
@@ -324,7 +325,7 @@ cmsRouter.post('/messages/:id/reply', emailUpload.array('attachments', 5), async
       from: `"Hammad Ansari" <${config.smtp.user}>`,
       to: msg.email,
       subject: subject.trim(),
-      html: renderComposeEmail({ subject: subject.trim(), bodyText: body.trim() }).html,
+      html: renderReplyEmail({ contactName: msg.name, bodyText: body.trim() }).html,
       attachments,
     });
 
@@ -384,7 +385,7 @@ cmsRouter.post('/emails/send', emailUpload.array('attachments', 5), async (req, 
       from: `"Hammad Ansari" <${config.smtp.user}>`,
       to: to.trim(),
       subject: subject.trim(),
-      html: renderComposeEmail({ subject: subject.trim(), bodyText: body.trim() }).html,
+      html: renderComposeEmail({ bodyText: body.trim() }).html,
       attachments,
     });
 

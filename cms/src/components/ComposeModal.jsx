@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Loader2, X, Paperclip, Send, File as FileIcon } from 'lucide-react'
+import { Loader2, X, Paperclip, Send, File as FileIcon, UploadCloud } from 'lucide-react'
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB, must match server/src/middleware/emailUpload.js
+const MAX_FILES = 5
+
+function formatSize(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)}KB`
+  return `${bytes}B`
+}
 
 export default function ComposeModal({ title, to: initialTo, toReadOnly, subject: initialSubject, onClose, onSend, onSent }) {
   const [to, setTo] = useState(initialTo || '')
@@ -9,12 +18,46 @@ export default function ComposeModal({ title, to: initialTo, toReadOnly, subject
   const [files, setFiles] = useState([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [dragActive, setDragActive] = useState(false)
+
+  const addFiles = (incoming) => {
+    setError('')
+    setFiles((prev) => {
+      const next = [...prev]
+      for (const f of incoming) {
+        if (next.length >= MAX_FILES) {
+          setError(`You can attach up to ${MAX_FILES} files.`)
+          break
+        }
+        if (f.size > MAX_FILE_SIZE) {
+          setError(`"${f.name}" is over the 10MB limit.`)
+          continue
+        }
+        next.push(f)
+      }
+      return next
+    })
+  }
 
   const handleFiles = (e) => {
-    setFiles((prev) => [...prev, ...Array.from(e.target.files)])
+    addFiles(Array.from(e.target.files))
     e.target.value = ''
   }
   const removeFile = (idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    setDragActive(false)
+    addFiles(Array.from(e.dataTransfer.files))
+  }
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    setDragActive(true)
+  }
+  const handleDragLeave = (e) => {
+    e.preventDefault()
+    setDragActive(false)
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -32,8 +75,8 @@ export default function ComposeModal({ title, to: initialTo, toReadOnly, subject
     try {
       const record = await onSend(formData)
       onSent(record)
-    } catch {
-      setError('Failed to send email.')
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to send email.')
     } finally {
       setSending(false)
     }
@@ -46,6 +89,9 @@ export default function ComposeModal({ title, to: initialTo, toReadOnly, subject
         animate={{ opacity: 1, y: 0 }}
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
         className="relative w-full sm:max-w-lg max-h-[90vh] overflow-y-auto scrollbar-hide rounded-t-3xl sm:rounded-3xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-black/10 dark:border-white/10"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-black/10 dark:border-white/10">
@@ -86,12 +132,30 @@ export default function ComposeModal({ title, to: initialTo, toReadOnly, subject
           className="w-full px-5 py-3 bg-transparent text-sm focus:outline-none resize-none"
         />
 
+        <div className="px-5 pb-3">
+          <label
+            className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed text-center py-5 cursor-pointer transition-colors ${
+              dragActive
+                ? 'border-purple-400 bg-purple-500/10'
+                : 'border-black/10 dark:border-white/10 hover:border-purple-400/60'
+            }`}
+          >
+            <UploadCloud size={20} className={dragActive ? 'text-purple-500' : 'text-gray-400'} />
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              Drag & drop files here, or <span className="text-purple-500 font-medium">browse</span>
+            </span>
+            <span className="text-[11px] text-gray-400 dark:text-gray-500">Up to {MAX_FILES} files, 10MB each</span>
+            <input type="file" multiple className="hidden" onChange={handleFiles} />
+          </label>
+        </div>
+
         {files.length > 0 && (
           <div className="px-5 pb-2 flex flex-wrap gap-2">
             {files.map((f, i) => (
               <span key={i} className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10">
                 <FileIcon size={12} />
                 <span className="max-w-[140px] truncate">{f.name}</span>
+                <span className="text-gray-400">{formatSize(f.size)}</span>
                 <button type="button" onClick={() => removeFile(i)} className="text-gray-400 hover:text-red-500">
                   <X size={12} />
                 </button>

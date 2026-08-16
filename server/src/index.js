@@ -1,5 +1,6 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import multer from 'multer';
 import path from 'node:path';
 import { config } from './config.js';
 import { publicRouter } from './routes/public.js';
@@ -41,6 +42,24 @@ app.get('*', (req, res, next) => {
     return next();
   }
   res.sendFile(path.join(rootDistDirFor(req), 'index.html'));
+});
+
+// Multer throws before route handlers run (e.g. file over the 10MB limit,
+// more than 5 files), so without this it fell through to Express's default
+// HTML error page and the CMS just showed a generic "Failed to send" —
+// this turns those into JSON the frontend can actually surface to the user.
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'One of the attached files is over the 10MB limit.'
+        : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE'
+        ? 'You can attach up to 5 files.'
+        : 'Failed to upload attachments.';
+    return res.status(400).json({ error: message });
+  }
+  console.error('Unhandled error:', err);
+  res.status(500).json({ error: 'Something went wrong.' });
 });
 
 app.listen(config.port, () => {
