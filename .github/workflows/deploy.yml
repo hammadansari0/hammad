@@ -107,43 +107,122 @@ jobs:
         if: success()
         uses: dawidd6/action-send-mail@v3
         with:
-          server_address: smtp.gmail.com
-          server_port: 465
+          server_address: ${{ secrets.SMTP_HOST }}
+          server_port: ${{ secrets.SMTP_PORT }}
           secure: true
-          username: ${{ secrets.EMAIL_USERNAME }}
-          password: ${{ secrets.EMAIL_PASSWORD }}
+          username: ${{ secrets.SMTP_USER }}
+          password: ${{ secrets.SMTP_PASSWORD }}
           subject: "✅ Deployment Successful - ${{ github.repository }}"
           to: ${{ secrets.EMAIL_TO }}
-          from: GitHub Actions
-          body: |
-            🎉 Deployment completed successfully.
-
-            Repository: ${{ github.repository }}
-            Branch: ${{ github.ref_name }}
-
-            Website:
-            https://hammadansari.com.np
-
-            Workflow:
-            https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          from: "Hammad Ansari Portfolio <${{ secrets.SMTP_USER }}>"
+          html_body: |
+            <!doctype html>
+            <html>
+              <body style="margin:0; padding:0; background-color:#0f0f17; font-family:'Poppins',Arial,Helvetica,sans-serif;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f17; padding:40px 16px;">
+                  <tr>
+                    <td align="center">
+                      <table role="presentation" width="100%" style="max-width:520px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
+                        <tr>
+                          <td style="height:6px; background-image:linear-gradient(90deg,#a855f7,#ec4899,#6366f1);"></td>
+                        </tr>
+                        <tr>
+                          <td style="padding:36px 36px 8px 36px; color:#f5f5f7; font-size:20px; font-weight:700;">
+                            🎉 Deployment Successful
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:8px 36px 0 36px; color:#a3a3ad; font-size:14px; line-height:1.7;">
+                            ${{ github.repository }} · branch <code>${{ github.ref_name }}</code> deployed without errors.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:28px 36px 0 36px;">
+                            <div style="height:1px; background-image:linear-gradient(90deg,transparent,rgba(168,85,247,0.5),transparent);"></div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:24px 36px 0 36px;">
+                            <div style="color:#7a7a85; font-size:12px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Portfolio</div>
+                            <a href="https://hammadansari.com.np" style="color:#c084fc; font-size:15px; text-decoration:none;">hammadansari.com.np</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:16px 36px 0 36px;">
+                            <div style="color:#7a7a85; font-size:12px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">CMS</div>
+                            <a href="https://app.hammadansari.com.np" style="color:#c084fc; font-size:15px; text-decoration:none;">app.hammadansari.com.np</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:24px 36px 36px 36px; color:#7a7a85; font-size:12px;">
+                            <a href="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" style="color:#7a7a85;">View workflow run →</a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </body>
+            </html>
 
       - name: Send Failure Email
         if: failure()
         uses: dawidd6/action-send-mail@v3
         with:
-          server_address: smtp.gmail.com
-          server_port: 465
+          server_address: ${{ secrets.SMTP_HOST }}
+          server_port: ${{ secrets.SMTP_PORT }}
           secure: true
-          username: ${{ secrets.EMAIL_USERNAME }}
-          password: ${{ secrets.EMAIL_PASSWORD }}
+          username: ${{ secrets.SMTP_USER }}
+          password: ${{ secrets.SMTP_PASSWORD }}
           subject: "❌ Deployment Failed - ${{ github.repository }}"
           to: ${{ secrets.EMAIL_TO }}
-          from: GitHub Actions
-          body: |
-            Deployment failed.
-
-            Repository: ${{ github.repository }}
-            Branch: ${{ github.ref_name }}
-
-            Check logs:
-            https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          from: "Hammad Ansari Portfolio <${{ secrets.SMTP_USER }}>"
+          html_body: |
+            <!doctype html>
+            <html>
+              <body style="margin:0; padding:0; background-color:#0f0f17; font-family:'Poppins',Arial,Helvetica,sans-serif;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f17; padding:40px 16px;">
+                  <tr>
+                    <td align="center">
+                      <table role="presentation" width="100%" style="max-width:520px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
+                        <tr>
+                          <td style="height:6px; background-color:#ef4444;"></td>
+                        </tr>
+                        <tr>
+                          <td style="padding:36px 36px 8px 36px; color:#f5f5f7; font-size:20px; font-weight:700;">
+                            ❌ Deployment Failed
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:8px 36px 0 36px; color:#a3a3ad; font-size:14px; line-height:1.7;">
+                            ${{ github.repository }} · branch <code>${{ github.ref_name }}</code> failed to deploy. The sites below may still be serving the previous successful build.
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:28px 36px 0 36px;">
+                            <div style="height:1px; background-image:linear-gradient(90deg,transparent,rgba(239,68,68,0.5),transparent);"></div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:24px 36px 0 36px;">
+                            <div style="color:#7a7a85; font-size:12px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Portfolio</div>
+                            <a href="https://hammadansari.com.np" style="color:#c084fc; font-size:15px; text-decoration:none;">hammadansari.com.np</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:16px 36px 0 36px;">
+                            <div style="color:#7a7a85; font-size:12px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">CMS</div>
+                            <a href="https://app.hammadansari.com.np" style="color:#c084fc; font-size:15px; text-decoration:none;">app.hammadansari.com.np</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:24px 36px 36px 36px; color:#7a7a85; font-size:12px;">
+                            <a href="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" style="color:#ef4444;">Check the failed run →</a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </body>
+            </html>
