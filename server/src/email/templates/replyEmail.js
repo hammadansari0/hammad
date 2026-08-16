@@ -7,7 +7,7 @@ export function renderReplyEmail({ contactName, bodyText }) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#2a1a3e" style="background-color:#2a1a3e; background-image:${gradient}; padding:40px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" style="max-width:560px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
+          <table role="presentation" width="100%" style="max-width:560px; background-color:rgba(255,255,255,0.10); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.22);">
             <tr>
               <td style="height:6px; background-image:linear-gradient(90deg,#a855f7,#ec4899,#6366f1);"></td>
             </tr>

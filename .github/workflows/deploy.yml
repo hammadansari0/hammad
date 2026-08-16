@@ -156,27 +156,40 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           password: ${{ secrets.SSH_PASSWORD }}
+          envs: DEPLOY_PORTFOLIO,DEPLOY_CMS
           script: |
             set -e
             cd ~/hammad-app
-            REL="releases/${{ github.sha }}"
+            SHA="${{ github.sha }}"
+            REL="releases/$SHA"
 
-            for name in dist cms-dist; do
-              if [ -e "$name" ] && [ ! -L "$name" ]; then
-                rm -rf "$name"
-              fi
-            done
-
-            if [ -d "$REL/dist" ]; then
+            # Only touch the app(s) that actually built+uploaded THIS run.
+            # A section that wasn't part of this deploy must be left alone -
+            # deleting it with nothing in $REL to replace it takes the live
+            # site down (this is what happened on the first run of this
+            # release-folder scheme, when a CMS-only push wiped dist/).
+            if [ "$DEPLOY_PORTFOLIO" = "true" ] && [ -d "$REL/dist" ]; then
+              if [ -e dist ] && [ ! -L dist ]; then rm -rf dist; fi
               ln -sfn "$REL/dist" dist.tmp && mv -Tf dist.tmp dist
             fi
-            if [ -d "$REL/cms-dist" ]; then
+            if [ "$DEPLOY_CMS" = "true" ] && [ -d "$REL/cms-dist" ]; then
+              if [ -e cms-dist ] && [ ! -L cms-dist ]; then rm -rf cms-dist; fi
               ln -sfn "$REL/cms-dist" cms-dist.tmp && mv -Tf cms-dist.tmp cms-dist
             fi
 
-            # Keep the 3 most recent releases (covers the currently-linked
-            # one plus rollback headroom), delete the rest.
-            cd releases 2>/dev/null && ls -1dt */ 2>/dev/null | tail -n +4 | xargs -r rm -rf
+            # Prune old releases, but never delete one a live symlink still
+            # points at - a section skipped this run may still be served out
+            # of an older release folder. Protect the current release plus
+            # whatever dist/cms-dist currently resolve to, then keep the 2
+            # next-most-recent non-protected releases for rollback headroom.
+            PROTECT="$SHA"
+            if [ -L dist ]; then PROTECT="$PROTECT
+$(basename "$(dirname "$(readlink -f dist)")")"; fi
+            if [ -L cms-dist ]; then PROTECT="$PROTECT
+$(basename "$(dirname "$(readlink -f cms-dist)")")"; fi
+
+            cd releases 2>/dev/null && ls -1dt */ 2>/dev/null | sed 's#/$##' | \
+              grep -vFx -f <(printf '%s\n' "$PROTECT") | tail -n +3 | xargs -r rm -rf
 
       # Only server/ source ships directly in place (no release folder) —
       # a backend restart is required either way to pick up new code, so
@@ -188,7 +201,7 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           password: ${{ secrets.SSH_PASSWORD }}
-          source: "app.js,server/src/*,server/migrations/*,server/package.json,server/package-lock.json,server/.env.example"
+          source: "app.js,server/src/*,server/migrations/*,server/scripts/*,server/package.json,server/package-lock.json,server/.env.example"
           target: "~/hammad-app"
           strip_components: 0
           overwrite: true
@@ -226,7 +239,7 @@ jobs:
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#2a1a3e" style="background-color:#2a1a3e; background-image:linear-gradient(135deg,#1e1b4b 0%,#581c87 45%,#831843 100%); padding:40px 16px;">
                   <tr>
                     <td align="center">
-                      <table role="presentation" width="100%" style="max-width:520px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
+                      <table role="presentation" width="100%" style="max-width:520px; background-color:rgba(255,255,255,0.10); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.22);">
                         <tr>
                           <td style="height:6px; background-image:linear-gradient(90deg,#a855f7,#ec4899,#6366f1);"></td>
                         </tr>
@@ -295,7 +308,7 @@ jobs:
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#2a1a3e" style="background-color:#2a1a3e; background-image:linear-gradient(135deg,#1e1b4b 0%,#581c87 45%,#831843 100%); padding:40px 16px;">
                   <tr>
                     <td align="center">
-                      <table role="presentation" width="100%" style="max-width:520px; background-color:#1a1a24; border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
+                      <table role="presentation" width="100%" style="max-width:520px; background-color:rgba(255,255,255,0.10); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); border-radius:24px; overflow:hidden; border:1px solid rgba(255,255,255,0.22);">
                         <tr>
                           <td style="height:6px; background-color:#ef4444;"></td>
                         </tr>

@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth.js';
 import { cmsRouter } from './routes/sections.js';
 import { previewRouter } from './routes/preview.js';
 import { requireAuth } from './middleware/auth.js';
+import { pollInbox } from './email/inboundPoller.js';
 
 const app = express();
 
@@ -65,3 +66,14 @@ app.use((err, req, res, next) => {
 app.listen(config.port, () => {
   console.log(`Server listening on port ${config.port} (${config.nodeEnv}, APP_MODE=${config.appMode})`);
 });
+
+// Best-effort in-process fallback so inbound replies still get picked up
+// without cron being set up — a cPanel Node app can go idle between
+// requests, so this is a supplement to (not a replacement for) the
+// `npm run poll-inbox` cron job, which is what guarantees timely delivery.
+if (config.imap.configured) {
+  pollInbox().catch((err) => console.error('[inboundPoller] initial poll failed:', err.message));
+  setInterval(() => {
+    pollInbox().catch((err) => console.error('[inboundPoller] poll failed:', err.message));
+  }, config.imap.pollIntervalMs);
+}

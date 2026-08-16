@@ -279,12 +279,16 @@ cmsRouter.get('/messages', async (req, res) => {
   const unreadOnly = req.query.unreadOnly === 'true';
   try {
     const [rows] = await pool.query(
-      `SELECT id, name, email, message, is_read AS isRead, created_at AS createdAt
-       FROM contact_messages
-       ${unreadOnly ? 'WHERE is_read = 0' : ''}
-       ORDER BY created_at DESC`
+      `SELECT m.id, m.name, m.email, m.message, m.is_read AS isRead, m.created_at AS createdAt,
+              EXISTS(
+                SELECT 1 FROM message_replies r
+                WHERE r.message_id = m.id AND r.direction = 'inbound' AND r.is_read = 0
+              ) AS hasUnreadReply
+       FROM contact_messages m
+       ${unreadOnly ? 'WHERE m.is_read = 0' : ''}
+       ORDER BY m.created_at DESC`
     );
-    res.json(rows.map((r) => ({ ...r, isRead: !!r.isRead })));
+    res.json(rows.map((r) => ({ ...r, isRead: !!r.isRead, hasUnreadReply: !!r.hasUnreadReply })));
   } catch (err) {
     console.error('GET /api/cms/messages failed:', err);
     res.status(500).json({ error: 'Failed to load messages.' });
@@ -311,11 +315,20 @@ cmsRouter.get('/messages/:id', async (req, res) => {
     if (!msg) return res.status(404).json({ error: 'Message not found.' });
 
     const [replies] = await pool.query(
-      `SELECT id, to_email AS toEmail, subject, body, attachments, created_at AS createdAt
+      `SELECT id, direction, to_email AS toEmail, from_email AS fromEmail, subject, body, attachments,
+              is_read AS isRead, created_at AS createdAt
        FROM message_replies WHERE message_id = ? ORDER BY created_at ASC`,
       [req.params.id]
     );
-    res.json({ ...msg, isRead: !!msg.isRead, replies: replies.map(mapReplyRow) });
+    await pool.execute(
+      `UPDATE message_replies SET is_read = 1 WHERE message_id = ? AND direction = 'inbound' AND is_read = 0`,
+      [req.params.id]
+    );
+    res.json({
+      ...msg,
+      isRead: !!msg.isRead,
+      replies: replies.map((r) => ({ ...mapReplyRow(r), isRead: !!r.isRead })),
+    });
   } catch (err) {
     console.error('GET /api/cms/messages/:id failed:', err);
     res.status(500).json({ error: 'Failed to load message.' });
@@ -337,7 +350,7 @@ cmsRouter.post('/messages/:id/reply', emailUpload.array('attachments', 5), async
 
     const { mailAttachments, meta } = buildAttachments(req.files);
 
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: `"Hammad Ansari" <${config.smtp.user}>`,
       to: msg.email,
       subject: subject.trim(),
@@ -346,13 +359,15 @@ cmsRouter.post('/messages/:id/reply', emailUpload.array('attachments', 5), async
     });
 
     const [result] = await pool.execute(
-      'INSERT INTO message_replies (message_id, to_email, subject, body, attachments) VALUES (?, ?, ?, ?, ?)',
-      [req.params.id, msg.email, subject.trim(), body.trim(), JSON.stringify(meta)]
+      `INSERT INTO message_replies (message_id, direction, to_email, subject, body, attachments, email_message_id, is_read)
+       VALUES (?, 'outbound', ?, ?, ?, ?, ?, 1)`,
+      [req.params.id, msg.email, subject.trim(), body.trim(), JSON.stringify(meta), info.messageId ?? null]
     );
     await pool.execute('UPDATE contact_messages SET is_read = 1 WHERE id = ?', [req.params.id]);
 
     res.status(201).json({
       id: result.insertId,
+      direction: 'outbound',
       toEmail: msg.email,
       subject: subject.trim(),
       body: body.trim(),
@@ -370,13 +385,100 @@ cmsRouter.post('/messages/:id/reply', emailUpload.array('attachments', 5), async
 cmsRouter.get('/emails/sent', async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT id, to_email AS toEmail, subject, body, attachments, created_at AS createdAt
-       FROM message_replies WHERE message_id IS NULL ORDER BY created_at DESC`
+      `SELECT r.id, r.to_email AS toEmail, r.subject, r.body, r.attachments, r.created_at AS createdAt,
+              EXISTS(
+                SELECT 1 FROM message_replies x
+                WHERE x.root_reply_id = r.id AND x.direction = 'inbound' AND x.is_read = 0
+              ) AS hasUnreadReply
+       FROM message_replies r
+       WHERE r.message_id IS NULL AND r.root_reply_id IS NULL
+       ORDER BY r.created_at DESC`
     );
-    res.json(rows.map(mapReplyRow));
+    res.json(rows.map((r) => ({ ...mapReplyRow(r), hasUnreadReply: !!r.hasUnreadReply })));
   } catch (err) {
     console.error('GET /api/cms/emails/sent failed:', err);
     res.status(500).json({ error: 'Failed to load sent emails.' });
+  }
+});
+
+// Standalone (not tied to a contact-form message) sent email plus any
+// inbound replies the recipient has sent back, threaded via root_reply_id.
+cmsRouter.get('/emails/sent/:id', async (req, res) => {
+  try {
+    const [[root]] = await pool.query(
+      `SELECT id, to_email AS toEmail, subject, body, attachments, created_at AS createdAt
+       FROM message_replies WHERE id = ? AND message_id IS NULL AND root_reply_id IS NULL`,
+      [req.params.id]
+    );
+    if (!root) return res.status(404).json({ error: 'Sent email not found.' });
+
+    const [replies] = await pool.query(
+      `SELECT id, direction, to_email AS toEmail, from_email AS fromEmail, subject, body, attachments,
+              is_read AS isRead, created_at AS createdAt
+       FROM message_replies WHERE root_reply_id = ? ORDER BY created_at ASC`,
+      [req.params.id]
+    );
+    await pool.execute(
+      `UPDATE message_replies SET is_read = 1 WHERE root_reply_id = ? AND direction = 'inbound' AND is_read = 0`,
+      [req.params.id]
+    );
+
+    res.json({
+      ...mapReplyRow(root),
+      replies: replies.map((r) => ({ ...mapReplyRow(r), isRead: !!r.isRead })),
+    });
+  } catch (err) {
+    console.error('GET /api/cms/emails/sent/:id failed:', err);
+    res.status(500).json({ error: 'Failed to load sent email.' });
+  }
+});
+
+// Continue a standalone thread — replying from the Sent tab after the
+// recipient has written back.
+cmsRouter.post('/emails/sent/:id/reply', emailUpload.array('attachments', 5), async (req, res) => {
+  const { subject, body } = req.body ?? {};
+  if (!subject?.trim() || !body?.trim()) {
+    return res.status(400).json({ error: 'Subject and body are required.' });
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) return res.status(503).json({ error: 'Email sending is not configured.' });
+
+  try {
+    const [[root]] = await pool.query(
+      `SELECT to_email AS toEmail FROM message_replies WHERE id = ? AND message_id IS NULL AND root_reply_id IS NULL`,
+      [req.params.id]
+    );
+    if (!root) return res.status(404).json({ error: 'Sent email not found.' });
+
+    const { mailAttachments, meta } = buildAttachments(req.files);
+
+    const info = await transporter.sendMail({
+      from: `"Hammad Ansari" <${config.smtp.user}>`,
+      to: root.toEmail,
+      subject: subject.trim(),
+      html: renderReplyEmail({ contactName: root.toEmail, bodyText: body.trim() }).html,
+      attachments: mailAttachments,
+    });
+
+    const [result] = await pool.execute(
+      `INSERT INTO message_replies (message_id, direction, root_reply_id, to_email, subject, body, attachments, email_message_id, is_read)
+       VALUES (NULL, 'outbound', ?, ?, ?, ?, ?, ?, 1)`,
+      [req.params.id, root.toEmail, subject.trim(), body.trim(), JSON.stringify(meta), info.messageId ?? null]
+    );
+
+    res.status(201).json({
+      id: result.insertId,
+      direction: 'outbound',
+      toEmail: root.toEmail,
+      subject: subject.trim(),
+      body: body.trim(),
+      attachments: meta,
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('POST /api/cms/emails/sent/:id/reply failed:', err);
+    res.status(500).json({ error: 'Failed to send reply.' });
   }
 });
 
@@ -392,7 +494,7 @@ cmsRouter.post('/emails/send', emailUpload.array('attachments', 5), async (req, 
   try {
     const { mailAttachments, meta } = buildAttachments(req.files);
 
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: `"Hammad Ansari" <${config.smtp.user}>`,
       to: to.trim(),
       subject: subject.trim(),
@@ -401,12 +503,14 @@ cmsRouter.post('/emails/send', emailUpload.array('attachments', 5), async (req, 
     });
 
     const [result] = await pool.execute(
-      'INSERT INTO message_replies (message_id, to_email, subject, body, attachments) VALUES (NULL, ?, ?, ?, ?)',
-      [to.trim(), subject.trim(), body.trim(), JSON.stringify(meta)]
+      `INSERT INTO message_replies (message_id, direction, to_email, subject, body, attachments, email_message_id, is_read)
+       VALUES (NULL, 'outbound', ?, ?, ?, ?, ?, 1)`,
+      [to.trim(), subject.trim(), body.trim(), JSON.stringify(meta), info.messageId ?? null]
     );
 
     res.status(201).json({
       id: result.insertId,
+      direction: 'outbound',
       toEmail: to.trim(),
       subject: subject.trim(),
       body: body.trim(),

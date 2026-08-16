@@ -217,6 +217,12 @@ async function run() {
     'ALTER TABLE section_content ADD COLUMN IF NOT EXISTS draft_content JSON NULL AFTER content'
   );
 
+  console.log('Running schema (002_message_replies.sql)...');
+  await connection.query(fs.readFileSync(path.join(__dirname, '002_message_replies.sql'), 'utf8'));
+
+  console.log('Running schema (003_inbound_replies.sql)...');
+  await connection.query(fs.readFileSync(path.join(__dirname, '003_inbound_replies.sql'), 'utf8'));
+
   const [existingSections] = await connection.query('SELECT COUNT(*) as count FROM sections');
   const sectionsAlreadySeeded = existingSections[0].count > 0;
 

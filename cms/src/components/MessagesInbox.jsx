@@ -38,6 +38,29 @@ function AttachmentChips({ replyId, attachments }) {
   )
 }
 
+function ReplyBubble({ reply }) {
+  const inbound = reply.direction === 'inbound'
+  return (
+    <div
+      className={`rounded-2xl border p-4 ${
+        inbound
+          ? 'bg-sky-500/5 border-sky-500/20 mr-4 sm:mr-8'
+          : 'bg-purple-500/5 border-purple-500/20 ml-4 sm:ml-8'
+      }`}
+    >
+      <div className="flex items-center justify-between flex-wrap gap-1">
+        <span className="text-sm font-medium flex items-center gap-1.5">
+          {inbound && !reply.isRead && <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />}
+          {inbound ? `Reply from ${reply.fromEmail ?? 'recipient'}` : `Re: ${reply.subject}`}
+        </span>
+        <span className="text-xs text-gray-500">{new Date(reply.createdAt).toLocaleString()}</span>
+      </div>
+      <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{reply.body}</p>
+      <AttachmentChips replyId={reply.id} attachments={reply.attachments} />
+    </div>
+  )
+}
+
 export default function MessagesInbox() {
   const [tab, setTab] = useState('inbox')
   const [messages, setMessages] = useState(null)
@@ -92,7 +115,15 @@ export default function MessagesInbox() {
     }
   }
 
-  const openSent = (item) => setDetail({ kind: 'sent', data: item })
+  const openSent = async (item) => {
+    try {
+      const res = await api.get(`/emails/sent/${item.id}`)
+      setDetail({ kind: 'sent', data: res.data })
+      setSent((prev) => prev.map((s) => (s.id === item.id ? { ...s, hasUnreadReply: false } : s)))
+    } catch {
+      setError('Failed to load sent email.')
+    }
+  }
 
   const handleReplySent = (reply) => {
     setDetail((prev) => (prev ? { ...prev, data: { ...prev.data, replies: [...(prev.data.replies ?? []), reply] } } : prev))
@@ -125,14 +156,7 @@ export default function MessagesInbox() {
             </div>
 
             {(data.replies ?? []).map((r) => (
-              <div key={r.id} className="rounded-2xl bg-purple-500/5 border border-purple-500/20 p-4 ml-4 sm:ml-8">
-                <div className="flex items-center justify-between flex-wrap gap-1">
-                  <span className="text-sm font-medium">Re: {r.subject}</span>
-                  <span className="text-xs text-gray-500">{new Date(r.createdAt).toLocaleString()}</span>
-                </div>
-                <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{r.body}</p>
-                <AttachmentChips replyId={r.id} attachments={r.attachments} />
-              </div>
+              <ReplyBubble key={r.id} reply={r} />
             ))}
 
             <button
@@ -144,18 +168,32 @@ export default function MessagesInbox() {
             </button>
           </div>
         ) : (
-          <div className="rounded-2xl bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 p-4">
-            <div className="flex items-center justify-between flex-wrap gap-1">
-              <span className="font-medium">{data.subject}</span>
-              <span className="text-xs text-gray-500">{new Date(data.createdAt).toLocaleString()}</span>
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 p-4">
+              <div className="flex items-center justify-between flex-wrap gap-1">
+                <span className="font-medium">{data.subject}</span>
+                <span className="text-xs text-gray-500">{new Date(data.createdAt).toLocaleString()}</span>
+              </div>
+              <p className="text-xs text-gray-500 mt-0.5">To: {data.toEmail}</p>
+              <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{data.body}</p>
+              <AttachmentChips replyId={data.id} attachments={data.attachments} />
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">To: {data.toEmail}</p>
-            <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{data.body}</p>
-            <AttachmentChips replyId={data.id} attachments={data.attachments} />
+
+            {(data.replies ?? []).map((r) => (
+              <ReplyBubble key={r.id} reply={r} />
+            ))}
+
+            <button
+              onClick={() => setComposeMode('reply')}
+              className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
+            >
+              <Reply size={14} />
+              Reply
+            </button>
           </div>
         )}
 
-        {composeMode === 'reply' && (
+        {composeMode === 'reply' && kind === 'inbox' && (
           <ComposeModal
             title={`Reply to ${data.name}`}
             to={data.email}
@@ -163,6 +201,18 @@ export default function MessagesInbox() {
             subject={`Re: Message from ${data.name}`}
             onClose={() => setComposeMode(null)}
             onSend={(formData) => api.post(`/messages/${data.id}/reply`, formData).then((r) => r.data)}
+            onSent={handleReplySent}
+          />
+        )}
+
+        {composeMode === 'reply' && kind === 'sent' && (
+          <ComposeModal
+            title={`Reply to ${data.toEmail}`}
+            to={data.toEmail}
+            toReadOnly
+            subject={`Re: ${data.subject}`}
+            onClose={() => setComposeMode(null)}
+            onSend={(formData) => api.post(`/emails/sent/${data.id}/reply`, formData).then((r) => r.data)}
             onSent={handleReplySent}
           />
         )}
@@ -211,16 +261,19 @@ export default function MessagesInbox() {
                 key={msg.id}
                 onClick={() => openMessage(msg)}
                 className={`w-full flex items-center gap-3 p-4 rounded-2xl border text-left transition-colors ${
-                  msg.isRead
+                  msg.isRead && !msg.hasUnreadReply
                     ? 'bg-gray-50 dark:bg-white/5 border-black/10 dark:border-white/10'
                     : 'bg-purple-500/10 border-purple-500/30'
                 }`}
               >
-                {msg.isRead ? <MailOpen size={16} className="text-gray-400 shrink-0" /> : <Mail size={16} className="text-purple-500 dark:text-purple-400 shrink-0" />}
+                {msg.isRead && !msg.hasUnreadReply ? <MailOpen size={16} className="text-gray-400 shrink-0" /> : <Mail size={16} className="text-purple-500 dark:text-purple-400 shrink-0" />}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium truncate">{msg.name}</span>
                     <span className="text-xs text-gray-500 truncate">{msg.email}</span>
+                    {msg.hasUnreadReply && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-500 dark:text-sky-400 font-medium">new reply</span>
+                    )}
                   </div>
                   <p className="text-xs text-gray-500 truncate">{msg.message}</p>
                 </div>
@@ -244,12 +297,19 @@ export default function MessagesInbox() {
               <button
                 key={item.id}
                 onClick={() => openSent(item)}
-                className="w-full flex items-center gap-3 p-4 rounded-2xl border text-left bg-gray-50 dark:bg-white/5 border-black/10 dark:border-white/10 transition-colors"
+                className={`w-full flex items-center gap-3 p-4 rounded-2xl border text-left transition-colors ${
+                  item.hasUnreadReply
+                    ? 'bg-sky-500/10 border-sky-500/30'
+                    : 'bg-gray-50 dark:bg-white/5 border-black/10 dark:border-white/10'
+                }`}
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-medium truncate">{item.subject}</span>
                     <span className="text-xs text-gray-500 truncate">to {item.toEmail}</span>
+                    {item.hasUnreadReply && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-500 dark:text-sky-400 font-medium">new reply</span>
+                    )}
                   </div>
                   <p className="text-xs text-gray-500 truncate">{item.body}</p>
                 </div>
