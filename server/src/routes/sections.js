@@ -1,8 +1,16 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { upload } from '../middleware/upload.js';
+import { emailUpload } from '../middleware/emailUpload.js';
+import { getTransporter } from '../email/transporter.js';
+import { renderComposeEmail } from '../email/templates/composeEmail.js';
+import { config } from '../config.js';
 
 export const cmsRouter = Router();
+
+function mapReplyRow(r) {
+  return { ...r, attachments: r.attachments ?? [] };
+}
 
 async function fetchSectionById(id) {
   const [rows] = await pool.query(
@@ -269,6 +277,134 @@ cmsRouter.patch('/messages/:id/read', async (req, res) => {
   } catch (err) {
     console.error('PATCH /api/cms/messages/:id/read failed:', err);
     res.status(500).json({ error: 'Failed to update message.' });
+  }
+});
+
+cmsRouter.get('/messages/:id', async (req, res) => {
+  try {
+    const [[msg]] = await pool.query(
+      `SELECT id, name, email, message, is_read AS isRead, created_at AS createdAt
+       FROM contact_messages WHERE id = ?`,
+      [req.params.id]
+    );
+    if (!msg) return res.status(404).json({ error: 'Message not found.' });
+
+    const [replies] = await pool.query(
+      `SELECT id, to_email AS toEmail, subject, body, attachments, created_at AS createdAt
+       FROM message_replies WHERE message_id = ? ORDER BY created_at ASC`,
+      [req.params.id]
+    );
+    res.json({ ...msg, isRead: !!msg.isRead, replies: replies.map(mapReplyRow) });
+  } catch (err) {
+    console.error('GET /api/cms/messages/:id failed:', err);
+    res.status(500).json({ error: 'Failed to load message.' });
+  }
+});
+
+cmsRouter.post('/messages/:id/reply', emailUpload.array('attachments', 5), async (req, res) => {
+  const { subject, body } = req.body ?? {};
+  if (!subject?.trim() || !body?.trim()) {
+    return res.status(400).json({ error: 'Subject and body are required.' });
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) return res.status(503).json({ error: 'Email sending is not configured.' });
+
+  try {
+    const [[msg]] = await pool.query('SELECT email FROM contact_messages WHERE id = ?', [req.params.id]);
+    if (!msg) return res.status(404).json({ error: 'Message not found.' });
+
+    const attachments = (req.files ?? []).map((f) => ({
+      filename: f.originalname,
+      content: f.buffer,
+      contentType: f.mimetype,
+    }));
+
+    await transporter.sendMail({
+      from: `"Hammad Ansari" <${config.smtp.user}>`,
+      to: msg.email,
+      subject: subject.trim(),
+      html: renderComposeEmail({ subject: subject.trim(), bodyText: body.trim() }).html,
+      attachments,
+    });
+
+    const meta = attachments.map((a) => ({ filename: a.filename, size: a.content.length, mimeType: a.contentType }));
+    const [result] = await pool.execute(
+      'INSERT INTO message_replies (message_id, to_email, subject, body, attachments) VALUES (?, ?, ?, ?, ?)',
+      [req.params.id, msg.email, subject.trim(), body.trim(), JSON.stringify(meta)]
+    );
+    await pool.execute('UPDATE contact_messages SET is_read = 1 WHERE id = ?', [req.params.id]);
+
+    res.status(201).json({
+      id: result.insertId,
+      toEmail: msg.email,
+      subject: subject.trim(),
+      body: body.trim(),
+      attachments: meta,
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('POST /api/cms/messages/:id/reply failed:', err);
+    res.status(500).json({ error: 'Failed to send reply.' });
+  }
+});
+
+// ---- Standalone compose (not tied to an inbound message) ----
+
+cmsRouter.get('/emails/sent', async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT id, to_email AS toEmail, subject, body, attachments, created_at AS createdAt
+       FROM message_replies WHERE message_id IS NULL ORDER BY created_at DESC`
+    );
+    res.json(rows.map(mapReplyRow));
+  } catch (err) {
+    console.error('GET /api/cms/emails/sent failed:', err);
+    res.status(500).json({ error: 'Failed to load sent emails.' });
+  }
+});
+
+cmsRouter.post('/emails/send', emailUpload.array('attachments', 5), async (req, res) => {
+  const { to, subject, body } = req.body ?? {};
+  if (!to?.trim() || !subject?.trim() || !body?.trim()) {
+    return res.status(400).json({ error: 'To, subject, and body are required.' });
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) return res.status(503).json({ error: 'Email sending is not configured.' });
+
+  try {
+    const attachments = (req.files ?? []).map((f) => ({
+      filename: f.originalname,
+      content: f.buffer,
+      contentType: f.mimetype,
+    }));
+
+    await transporter.sendMail({
+      from: `"Hammad Ansari" <${config.smtp.user}>`,
+      to: to.trim(),
+      subject: subject.trim(),
+      html: renderComposeEmail({ subject: subject.trim(), bodyText: body.trim() }).html,
+      attachments,
+    });
+
+    const meta = attachments.map((a) => ({ filename: a.filename, size: a.content.length, mimeType: a.contentType }));
+    const [result] = await pool.execute(
+      'INSERT INTO message_replies (message_id, to_email, subject, body, attachments) VALUES (NULL, ?, ?, ?, ?)',
+      [to.trim(), subject.trim(), body.trim(), JSON.stringify(meta)]
+    );
+
+    res.status(201).json({
+      id: result.insertId,
+      toEmail: to.trim(),
+      subject: subject.trim(),
+      body: body.trim(),
+      attachments: meta,
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('POST /api/cms/emails/send failed:', err);
+    res.status(500).json({ error: 'Failed to send email.' });
   }
 });
 

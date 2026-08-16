@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { LayoutList, Mail, Settings, LogOut, Menu, X, Sun, Moon, Eye } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import { BreadcrumbProvider } from '../context/BreadcrumbContext'
 import SectionsList from '../components/SectionsList'
 import MessagesInbox from '../components/MessagesInbox'
 import SettingsPanel from '../components/SettingsPanel'
 import PreviewPanel from '../components/PreviewPanel'
+import BreadcrumbBar from '../components/BreadcrumbBar'
 
 const TABS = [
   { key: 'sections', label: 'Sections', icon: LayoutList },
@@ -26,9 +28,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-950 text-gray-900 dark:text-white flex flex-col md:flex-row">
+    <div className="h-screen overflow-hidden bg-white dark:bg-gray-950 text-gray-900 dark:text-white flex flex-col md:flex-row">
       {/* Mobile top bar */}
-      <div className="md:hidden flex items-center justify-between p-4 border-b border-black/10 dark:border-white/10">
+      <div className="md:hidden shrink-0 flex items-center justify-between p-4 border-b border-black/10 dark:border-white/10">
         <span className="font-semibold bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 bg-clip-text text-transparent">
           CMS
         </span>
@@ -49,7 +51,7 @@ export default function Dashboard() {
       <aside
         className={`${
           mobileNavOpen ? 'block' : 'hidden'
-        } md:block w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-black/10 dark:border-white/10 p-4 md:p-6 md:min-h-screen`}
+        } md:block w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-black/10 dark:border-white/10 p-4 md:p-6 max-h-[70vh] md:max-h-none md:h-full overflow-y-auto scrollbar-hide`}
       >
         <div className="hidden md:flex items-start justify-between mb-8">
           <div>
@@ -98,10 +100,15 @@ export default function Dashboard() {
         </nav>
       </aside>
 
-      <main className="flex-1 p-4 sm:p-6 md:p-10 max-w-5xl">
-        {tab === 'sections' && <SectionsList />}
-        {tab === 'messages' && <MessagesInbox />}
-        {tab === 'settings' && <SettingsPanel />}
+      <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        <BreadcrumbProvider>
+          <BreadcrumbBar />
+          <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 md:p-10 max-w-5xl">
+            {tab === 'sections' && <SectionsList />}
+            {tab === 'messages' && <MessagesInbox />}
+            {tab === 'settings' && <SettingsPanel />}
+          </div>
+        </BreadcrumbProvider>
       </main>
 
       {previewOpen && <PreviewPanel onClose={() => setPreviewOpen(false)} />}

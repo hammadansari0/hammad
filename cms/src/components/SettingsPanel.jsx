@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Check } from 'lucide-react'
 import api from '../api/client'
+import { useBreadcrumbs } from '../context/BreadcrumbContext'
 import RepeatableList from './editors/RepeatableList'
 import { inputClass, labelClass } from './editors/formStyles'
 
@@ -11,6 +12,11 @@ export default function SettingsPanel() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const { setCrumbs } = useBreadcrumbs()
+
+  useEffect(() => {
+    setCrumbs([{ label: 'Settings' }])
+  }, [])
 
   useEffect(() => {
     api

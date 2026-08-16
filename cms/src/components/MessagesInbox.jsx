@@ -1,13 +1,42 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Mail, MailOpen, ChevronDown } from 'lucide-react'
+import { Loader2, Mail, MailOpen, PenSquare, Reply, Paperclip } from 'lucide-react'
 import api from '../api/client'
+import { useBreadcrumbs } from '../context/BreadcrumbContext'
+import ComposeModal from './ComposeModal'
+
+function AttachmentChips({ attachments }) {
+  if (!attachments?.length) return null
+  return (
+    <div className="flex flex-wrap gap-2 mt-2">
+      {attachments.map((a, i) => (
+        <span key={i} className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10 text-gray-500 dark:text-gray-400">
+          <Paperclip size={11} />
+          {a.filename}
+        </span>
+      ))}
+    </div>
+  )
+}
 
 export default function MessagesInbox() {
+  const [tab, setTab] = useState('inbox')
   const [messages, setMessages] = useState(null)
+  const [sent, setSent] = useState(null)
   const [error, setError] = useState('')
-  const [expandedId, setExpandedId] = useState(null)
+  const [detail, setDetail] = useState(null) // { kind: 'inbox', data } | { kind: 'sent', data }
+  const [composeMode, setComposeMode] = useState(null) // null | 'compose' | 'reply'
+  const { setCrumbs } = useBreadcrumbs()
 
-  const load = async () => {
+  useEffect(() => {
+    if (detail) {
+      const name = detail.kind === 'inbox' ? detail.data.name : detail.data.toEmail
+      setCrumbs([{ label: 'Messages', onClick: () => setDetail(null) }, { label: name }])
+    } else {
+      setCrumbs([{ label: 'Messages' }])
+    }
+  }, [detail])
+
+  const loadInbox = async () => {
     try {
       const res = await api.get('/messages')
       setMessages(res.data)
@@ -16,69 +45,209 @@ export default function MessagesInbox() {
     }
   }
 
-  useEffect(() => {
-    load()
-  }, [])
-
-  const toggleExpand = async (msg) => {
-    const opening = expandedId !== msg.id
-    setExpandedId(opening ? msg.id : null)
-    if (opening && !msg.isRead) {
-      try {
-        await api.patch(`/messages/${msg.id}/read`)
-        setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, isRead: true } : m)))
-      } catch {
-        // non-fatal
-      }
+  const loadSent = async () => {
+    try {
+      const res = await api.get('/emails/sent')
+      setSent(res.data)
+    } catch {
+      setError('Failed to load sent emails.')
     }
   }
 
+  useEffect(() => {
+    loadInbox()
+    loadSent()
+  }, [])
+
+  const openMessage = async (msg) => {
+    try {
+      const res = await api.get(`/messages/${msg.id}`)
+      setDetail({ kind: 'inbox', data: res.data })
+      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, isRead: true } : m)))
+      if (!msg.isRead) {
+        api.patch(`/messages/${msg.id}/read`).catch(() => {})
+      }
+    } catch {
+      setError('Failed to load message.')
+    }
+  }
+
+  const openSent = (item) => setDetail({ kind: 'sent', data: item })
+
+  const handleReplySent = (reply) => {
+    setDetail((prev) => (prev ? { ...prev, data: { ...prev.data, replies: [...(prev.data.replies ?? []), reply] } } : prev))
+    setComposeMode(null)
+  }
+
+  const handleComposeSent = (record) => {
+    setSent((prev) => [record, ...(prev ?? [])])
+    setComposeMode(null)
+  }
+
   if (error) return <p className="text-red-500 dark:text-red-400 text-sm">{error}</p>
-  if (!messages) {
+
+  // ---- Detail view ----
+  if (detail) {
+    const { kind, data } = detail
     return (
-      <div className="flex justify-center py-12">
-        <Loader2 size={24} className="animate-spin text-purple-400" />
+      <div className="space-y-4">
+        {kind === 'inbox' ? (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 p-4">
+              <div className="flex items-center justify-between flex-wrap gap-1">
+                <div>
+                  <span className="font-medium">{data.name}</span>
+                  <span className="text-xs text-gray-500 ml-2">{data.email}</span>
+                </div>
+                <span className="text-xs text-gray-500">{new Date(data.createdAt).toLocaleString()}</span>
+              </div>
+              <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{data.message}</p>
+            </div>
+
+            {(data.replies ?? []).map((r) => (
+              <div key={r.id} className="rounded-2xl bg-purple-500/5 border border-purple-500/20 p-4 ml-4 sm:ml-8">
+                <div className="flex items-center justify-between flex-wrap gap-1">
+                  <span className="text-sm font-medium">Re: {r.subject}</span>
+                  <span className="text-xs text-gray-500">{new Date(r.createdAt).toLocaleString()}</span>
+                </div>
+                <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{r.body}</p>
+                <AttachmentChips attachments={r.attachments} />
+              </div>
+            ))}
+
+            <button
+              onClick={() => setComposeMode('reply')}
+              className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
+            >
+              <Reply size={14} />
+              Reply
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 p-4">
+            <div className="flex items-center justify-between flex-wrap gap-1">
+              <span className="font-medium">{data.subject}</span>
+              <span className="text-xs text-gray-500">{new Date(data.createdAt).toLocaleString()}</span>
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5">To: {data.toEmail}</p>
+            <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{data.body}</p>
+            <AttachmentChips attachments={data.attachments} />
+          </div>
+        )}
+
+        {composeMode === 'reply' && (
+          <ComposeModal
+            title={`Reply to ${data.name}`}
+            to={data.email}
+            toReadOnly
+            subject={`Re: Message from ${data.name}`}
+            onClose={() => setComposeMode(null)}
+            onSend={(formData) => api.post(`/messages/${data.id}/reply`, formData).then((r) => r.data)}
+            onSent={handleReplySent}
+          />
+        )}
       </div>
     )
   }
 
-  if (messages.length === 0) {
-    return <p className="text-sm text-gray-500">No messages yet.</p>
-  }
-
+  // ---- List view ----
   return (
-    <div className="space-y-3">
-      <h2 className="text-lg font-semibold">Messages</h2>
-      {messages.map((msg) => (
-        <div
-          key={msg.id}
-          className={`rounded-2xl border overflow-hidden ${
-            msg.isRead
-              ? 'bg-gray-50 dark:bg-white/5 border-black/10 dark:border-white/10'
-              : 'bg-purple-500/10 border-purple-500/30'
-          }`}
+    <div className="space-y-4">
+      <div className="flex items-center justify-end">
+        <button
+          onClick={() => setComposeMode('compose')}
+          className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
         >
-          <button onClick={() => toggleExpand(msg)} className="w-full flex items-center gap-3 p-4 text-left">
-            {msg.isRead ? <MailOpen size={16} className="text-gray-400 shrink-0" /> : <Mail size={16} className="text-purple-500 dark:text-purple-400 shrink-0" />}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-medium truncate">{msg.name}</span>
-                <span className="text-xs text-gray-500 truncate">{msg.email}</span>
-              </div>
-              <p className="text-xs text-gray-500">{new Date(msg.createdAt).toLocaleString()}</p>
-            </div>
-            <ChevronDown size={16} className={`transition-transform shrink-0 ${expandedId === msg.id ? 'rotate-180' : ''}`} />
+          <PenSquare size={14} />
+          Send Email
+        </button>
+      </div>
+
+      <div className="flex gap-1 rounded-full bg-black/5 dark:bg-white/5 p-1 w-fit">
+        {['inbox', 'sent'].map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={`px-4 py-1.5 rounded-full text-sm capitalize transition-colors ${
+              tab === t ? 'bg-white dark:bg-white/15 shadow-sm' : 'text-gray-500 dark:text-gray-400'
+            }`}
+          >
+            {t}
           </button>
-          {expandedId === msg.id && (
-            <div className="px-4 pb-4 space-y-3">
-              <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300">{msg.message}</p>
-              <a href={`mailto:${msg.email}`} className="inline-block text-sm text-purple-500 dark:text-purple-400 hover:underline">
-                Reply via email
-              </a>
-            </div>
-          )}
-        </div>
-      ))}
+        ))}
+      </div>
+
+      {tab === 'inbox' && (
+        !messages ? (
+          <div className="flex justify-center py-12">
+            <Loader2 size={24} className="animate-spin text-purple-400" />
+          </div>
+        ) : messages.length === 0 ? (
+          <p className="text-sm text-gray-500">No messages yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {messages.map((msg) => (
+              <button
+                key={msg.id}
+                onClick={() => openMessage(msg)}
+                className={`w-full flex items-center gap-3 p-4 rounded-2xl border text-left transition-colors ${
+                  msg.isRead
+                    ? 'bg-gray-50 dark:bg-white/5 border-black/10 dark:border-white/10'
+                    : 'bg-purple-500/10 border-purple-500/30'
+                }`}
+              >
+                {msg.isRead ? <MailOpen size={16} className="text-gray-400 shrink-0" /> : <Mail size={16} className="text-purple-500 dark:text-purple-400 shrink-0" />}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium truncate">{msg.name}</span>
+                    <span className="text-xs text-gray-500 truncate">{msg.email}</span>
+                  </div>
+                  <p className="text-xs text-gray-500 truncate">{msg.message}</p>
+                </div>
+                <span className="text-xs text-gray-500 shrink-0">{new Date(msg.createdAt).toLocaleDateString()}</span>
+              </button>
+            ))}
+          </div>
+        )
+      )}
+
+      {tab === 'sent' && (
+        !sent ? (
+          <div className="flex justify-center py-12">
+            <Loader2 size={24} className="animate-spin text-purple-400" />
+          </div>
+        ) : sent.length === 0 ? (
+          <p className="text-sm text-gray-500">No sent emails yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {sent.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => openSent(item)}
+                className="w-full flex items-center gap-3 p-4 rounded-2xl border text-left bg-gray-50 dark:bg-white/5 border-black/10 dark:border-white/10 transition-colors"
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium truncate">{item.subject}</span>
+                    <span className="text-xs text-gray-500 truncate">to {item.toEmail}</span>
+                  </div>
+                  <p className="text-xs text-gray-500 truncate">{item.body}</p>
+                </div>
+                <span className="text-xs text-gray-500 shrink-0">{new Date(item.createdAt).toLocaleDateString()}</span>
+              </button>
+            ))}
+          </div>
+        )
+      )}
+
+      {composeMode === 'compose' && (
+        <ComposeModal
+          title="New Email"
+          onClose={() => setComposeMode(null)}
+          onSend={(formData) => api.post('/emails/send', formData).then((r) => r.data)}
+          onSent={handleComposeSent}
+        />
+      )}
     </div>
   )
 }

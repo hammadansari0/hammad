@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
+import { SortableContext, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { Loader2, Plus } from 'lucide-react'
 import api from '../api/client'
+import { useBreadcrumbs } from '../context/BreadcrumbContext'
 import SectionCard from './SectionCard'
+import SectionDetail from './SectionDetail'
 import AddSectionModal from './AddSectionModal'
 
 export default function SectionsList() {
@@ -11,6 +13,8 @@ export default function SectionsList() {
   const [error, setError] = useState('')
   const [reorderError, setReorderError] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
+  const [selectedId, setSelectedId] = useState(null)
+  const { setCrumbs } = useBreadcrumbs()
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
@@ -33,6 +37,7 @@ export default function SectionsList() {
 
   const handleDeleted = (id) => {
     setSections((prev) => prev.filter((s) => s.id !== id))
+    if (selectedId === id) setSelectedId(null)
   }
 
   const handleDragEnd = async (event) => {
@@ -54,6 +59,16 @@ export default function SectionsList() {
     }
   }
 
+  const selected = sections?.find((s) => s.id === selectedId)
+
+  useEffect(() => {
+    if (selected) {
+      setCrumbs([{ label: 'Sections', onClick: () => setSelectedId(null) }, { label: selected.title }])
+    } else {
+      setCrumbs([{ label: 'Sections' }])
+    }
+  }, [selectedId, selected?.title])
+
   if (error) return <p className="text-red-500 dark:text-red-400 text-sm">{error}</p>
   if (!sections) {
     return (
@@ -63,10 +78,13 @@ export default function SectionsList() {
     )
   }
 
+  if (selected) {
+    return <SectionDetail section={selected} onUpdated={handleUpdated} />
+  }
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Sections</h2>
+      <div className="flex items-center justify-end">
         <button
           onClick={() => setShowAddModal(true)}
           className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
@@ -79,10 +97,16 @@ export default function SectionsList() {
       {reorderError && <p className="text-sm text-red-500 dark:text-red-400">{reorderError}</p>}
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-          <div className="space-y-3">
+        <SortableContext items={sections.map((s) => s.id)} strategy={rectSortingStrategy}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {sections.map((section) => (
-              <SectionCard key={section.id} section={section} onUpdated={handleUpdated} onDeleted={handleDeleted} />
+              <SectionCard
+                key={section.id}
+                section={section}
+                onOpen={(s) => setSelectedId(s.id)}
+                onUpdated={handleUpdated}
+                onDeleted={handleDeleted}
+              />
             ))}
           </div>
         </SortableContext>
