@@ -38,26 +38,62 @@ function AttachmentChips({ replyId, attachments }) {
   )
 }
 
-function ReplyBubble({ reply }) {
-  const inbound = reply.direction === 'inbound'
+// Inbound mail is prone to carrying its full quoted history along even
+// after the server-side parser (email-reply-parser) runs — mail clients
+// that hard-wrap the "On ... wrote:" header across two lines defeat its
+// single-line boundary match. This is a display-time safety net so both
+// newly-ingested and already-stored raw-quoted bodies render clean.
+function stripQuoted(text) {
+  if (!text) return text
+  const normalized = String(text).replace(/\r\n/g, '\n')
+  const unwrapped = normalized.replace(/^(On\b[^\n]{0,300})\n([^\n]{0,200}\bwrote:\s*)$/gm, '$1 $2')
+  const boundary = unwrapped.search(/^[ \t]*(On .{0,300}\bwrote:|-{2,}\s*Original Message\s*-{2,}|From:\s*.+\n[ \t]*Sent:\s*)/im)
+  const cut = boundary > 0 ? unwrapped.slice(0, boundary) : unwrapped
+  const lines = cut.split('\n')
+  while (lines.length && /^\s*>/.test(lines[lines.length - 1])) lines.pop()
+  const cleaned = lines.join('\n').trim()
+  return cleaned || normalized.trim()
+}
+
+function MessageBubble({ align = 'left', who, meta, time, subject, body, attachments, replyId, unreadDot }) {
+  const isRight = align === 'right'
   return (
     <div
       className={`rounded-2xl border p-4 ${
-        inbound
-          ? 'bg-sky-500/5 border-sky-500/20 mr-4 sm:mr-8'
-          : 'bg-purple-500/5 border-purple-500/20 ml-4 sm:ml-8'
+        isRight
+          ? 'bg-purple-500/5 border-purple-500/20 ml-4 sm:ml-8'
+          : 'bg-sky-500/5 border-sky-500/20 mr-4 sm:mr-8'
       }`}
     >
-      <div className="flex items-center justify-between flex-wrap gap-1">
-        <span className="text-sm font-medium flex items-center gap-1.5">
-          {inbound && !reply.isRead && <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />}
-          {inbound ? `Reply from ${reply.fromEmail ?? 'recipient'}` : `Re: ${reply.subject}`}
-        </span>
-        <span className="text-xs text-gray-500">{new Date(reply.createdAt).toLocaleString()}</span>
+      <div className="flex items-start justify-between flex-wrap gap-2">
+        <div className="min-w-0">
+          <span className="text-sm font-medium flex items-center gap-1.5 text-gray-700 dark:text-gray-200">
+            {unreadDot && <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />}
+            {who}
+          </span>
+          {meta && <p className="text-xs text-gray-500 mt-0.5">{meta}</p>}
+        </div>
+        <span className="text-xs text-gray-500 shrink-0">{time}</span>
       </div>
-      <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{reply.body}</p>
-      <AttachmentChips replyId={reply.id} attachments={reply.attachments} />
+      {subject && <p className="text-sm font-semibold mt-2">{subject}</p>}
+      <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-1.5">{body}</p>
+      <AttachmentChips replyId={replyId} attachments={attachments} />
     </div>
+  )
+}
+
+function ReplyBubble({ reply }) {
+  const inbound = reply.direction === 'inbound'
+  return (
+    <MessageBubble
+      align={inbound ? 'left' : 'right'}
+      who={inbound ? `Reply from ${reply.fromEmail ?? 'recipient'}` : `Re: ${reply.subject}`}
+      time={new Date(reply.createdAt).toLocaleString()}
+      body={stripQuoted(reply.body)}
+      attachments={reply.attachments}
+      replyId={reply.id}
+      unreadDot={inbound && !reply.isRead}
+    />
   )
 }
 
@@ -144,16 +180,17 @@ export default function MessagesInbox() {
       <div className="space-y-4">
         {kind === 'inbox' ? (
           <div className="space-y-3">
-            <div className="rounded-2xl bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 p-4">
-              <div className="flex items-center justify-between flex-wrap gap-1">
-                <div>
-                  <span className="font-medium">{data.name}</span>
-                  <span className="text-xs text-gray-500 ml-2">{data.email}</span>
-                </div>
-                <span className="text-xs text-gray-500">{new Date(data.createdAt).toLocaleString()}</span>
-              </div>
-              <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{data.message}</p>
+            <div className="pb-3 border-b border-black/10 dark:border-white/10">
+              <p className="font-semibold text-base">{data.name}</p>
+              <p className="text-xs text-gray-500">{data.email}</p>
             </div>
+
+            <MessageBubble
+              align="left"
+              who="Message"
+              time={new Date(data.createdAt).toLocaleString()}
+              body={data.message}
+            />
 
             {(data.replies ?? []).map((r) => (
               <ReplyBubble key={r.id} reply={r} />
@@ -161,7 +198,7 @@ export default function MessagesInbox() {
 
             <button
               onClick={() => setComposeMode('reply')}
-              className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
+              className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 text-white font-medium"
             >
               <Reply size={14} />
               Reply
@@ -169,15 +206,20 @@ export default function MessagesInbox() {
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-2xl bg-gray-50 dark:bg-white/5 border border-black/10 dark:border-white/10 p-4">
-              <div className="flex items-center justify-between flex-wrap gap-1">
-                <span className="font-medium">{data.subject}</span>
-                <span className="text-xs text-gray-500">{new Date(data.createdAt).toLocaleString()}</span>
-              </div>
-              <p className="text-xs text-gray-500 mt-0.5">To: {data.toEmail}</p>
-              <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-2">{data.body}</p>
-              <AttachmentChips replyId={data.id} attachments={data.attachments} />
+            <div className="pb-3 border-b border-black/10 dark:border-white/10">
+              <p className="font-semibold text-base">{data.toEmail}</p>
+              <p className="text-xs text-gray-500">To</p>
             </div>
+
+            <MessageBubble
+              align="right"
+              who="You"
+              subject={data.subject}
+              time={new Date(data.createdAt).toLocaleString()}
+              body={data.body}
+              attachments={data.attachments}
+              replyId={data.id}
+            />
 
             {(data.replies ?? []).map((r) => (
               <ReplyBubble key={r.id} reply={r} />
@@ -185,7 +227,7 @@ export default function MessagesInbox() {
 
             <button
               onClick={() => setComposeMode('reply')}
-              className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
+              className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 text-white font-medium"
             >
               <Reply size={14} />
               Reply
@@ -223,28 +265,28 @@ export default function MessagesInbox() {
   // ---- List view ----
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex gap-1 rounded-full bg-black/5 dark:bg-white/5 p-1 w-fit">
+          {['inbox', 'sent'].map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-4 py-1.5 rounded-full text-sm capitalize transition-colors ${
+                tab === t ? 'bg-white dark:bg-white/15 shadow-sm' : 'text-gray-500 dark:text-gray-400'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
         <button
           onClick={() => setComposeMode('compose')}
-          className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
+          className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 text-white font-medium"
         >
           <PenSquare size={14} />
           Send Email
         </button>
-      </div>
-
-      <div className="flex gap-1 rounded-full bg-black/5 dark:bg-white/5 p-1 w-fit">
-        {['inbox', 'sent'].map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-4 py-1.5 rounded-full text-sm capitalize transition-colors ${
-              tab === t ? 'bg-white dark:bg-white/15 shadow-sm' : 'text-gray-500 dark:text-gray-400'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
       </div>
 
       {tab === 'inbox' && (

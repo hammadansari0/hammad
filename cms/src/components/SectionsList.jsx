@@ -87,7 +87,7 @@ export default function SectionsList() {
       <div className="flex items-center justify-end">
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium"
+          className="flex items-center gap-2 text-sm px-4 py-2 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 text-white font-medium"
         >
           <Plus size={14} />
           Add section

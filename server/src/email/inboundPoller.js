@@ -58,11 +58,20 @@ async function findThreadByFromAddress(fromEmail) {
 // blocks, "Sent from my iPhone" signatures) that the CMS shouldn't show —
 // only the part the person actually typed. Falls back to the raw body if
 // the parser strips everything (e.g. a reply that's ONLY quoted text).
+// Gmail/Outlook hard-wrap a long "On <date>, <name> <email> wrote:" quote
+// header across two lines once it exceeds their line-length limit — that
+// splits it right where email-reply-parser's single-line boundary regex
+// needs it whole, so the parser fails to find the boundary and returns the
+// entire quoted history as "visible" text. Rejoin those two lines first.
+function unwrapQuoteHeader(text) {
+  return text.replace(/^(On\b[^\n]{0,300})\n([^\n]{0,200}\bwrote:\s*)$/gm, '$1 $2');
+}
+
 function extractReplyText(parsed) {
   const raw = (parsed.text || '').trim() || (parsed.html ? String(parsed.html).replace(/<[^>]+>/g, ' ').trim() : '');
   if (!raw) return '';
   try {
-    const visible = new EmailReplyParser().read(raw).getVisibleText().trim();
+    const visible = new EmailReplyParser().read(unwrapQuoteHeader(raw)).getVisibleText().trim();
     return visible || raw;
   } catch {
     return raw;

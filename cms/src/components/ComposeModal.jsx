@@ -177,7 +177,7 @@ export default function ComposeModal({ title, to: initialTo, toReadOnly, subject
           <button
             type="submit"
             disabled={sending}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 text-sm font-medium disabled:opacity-60"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 text-white text-sm font-medium disabled:opacity-60"
           >
             {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             {sending ? 'Sending...' : 'Send'}

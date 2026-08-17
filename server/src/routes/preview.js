@@ -8,6 +8,11 @@ import { pool } from '../db.js';
 export const previewRouter = Router();
 
 previewRouter.get('/sections', async (req, res) => {
+  // The CMS iframes this endpoint to show "what publishing right now would
+  // look like" — it must never be served from a cache (browser, or an
+  // intermediate proxy/LiteSpeed layer in front of the app), or edits stop
+  // showing up in the preview until the cache happens to expire.
+  res.set('Cache-Control', 'no-store');
   try {
     const [sectionRows] = await pool.query(
       `SELECT s.id, s.\`key\`, s.type, s.title, s.sort_order AS sortOrder,

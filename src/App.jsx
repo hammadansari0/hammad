@@ -27,7 +27,7 @@ const BUILTIN_COMPONENTS = {
 
 function App() {
   const { isDarkMode } = useDarkMode();
-  const { sections, loading, isPreview } = useSiteContent();
+  const { sections, loading, isPreview, error } = useSiteContent();
 
   return (
     <div className={isDarkMode ? "dark bg-gray-900 text-white":"min-h-screen bg-gray-100 text-gray-900 scroll-smooth"}>
@@ -41,6 +41,14 @@ function App() {
       {loading ? (
         <div className="min-h-screen flex items-center justify-center">
           <div className="w-12 h-12 rounded-full border-4 border-purple-500/30 border-t-purple-500 animate-spin" />
+        </div>
+      ) : error ? (
+        <div className="min-h-screen flex items-center justify-center px-6 text-center">
+          <p className="text-red-500 dark:text-red-400 text-sm max-w-sm">
+            {isPreview
+              ? "Couldn't load the preview — make sure you're logged into the CMS, then reopen this panel."
+              : 'Failed to load site content. Please try refreshing the page.'}
+          </p>
         </div>
       ) : (
         sections.map((section) => {

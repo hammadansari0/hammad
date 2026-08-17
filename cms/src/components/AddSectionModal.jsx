@@ -52,7 +52,7 @@ export default function AddSectionModal({ onClose, onCreated }) {
         <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 font-medium disabled:opacity-60"
+          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-full bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 text-white font-medium disabled:opacity-60"
         >
           {saving && <Loader2 size={14} className="animate-spin" />}
           {saving ? 'Creating...' : 'Create section'}
