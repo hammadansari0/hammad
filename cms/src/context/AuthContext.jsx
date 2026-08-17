@@ -5,6 +5,7 @@ const AuthContext = createContext()
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
+  const [expiresAt, setExpiresAt] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
 
   const logout = useCallback(async () => {
@@ -14,10 +15,14 @@ export const AuthProvider = ({ children }) => {
       // ignore — clearing local state regardless
     }
     setUser(null)
+    setExpiresAt(null)
   }, [])
 
   useEffect(() => {
-    registerUnauthorizedHandler(() => setUser(null))
+    registerUnauthorizedHandler(() => {
+      setUser(null)
+      setExpiresAt(null)
+    })
   }, [])
 
   useEffect(() => {
@@ -25,7 +30,10 @@ export const AuthProvider = ({ children }) => {
     api
       .get('/auth/me')
       .then((res) => {
-        if (!cancelled) setUser(res.data)
+        if (!cancelled) {
+          setUser(res.data)
+          setExpiresAt(res.data.expiresAt ?? null)
+        }
       })
       .catch(() => {
         if (!cancelled) setUser(null)
@@ -38,9 +46,23 @@ export const AuthProvider = ({ children }) => {
     }
   }, [])
 
+  // Log the user out the moment their JWT expires, instead of waiting for
+  // the next API call to fail with 401.
+  useEffect(() => {
+    if (!expiresAt) return
+    const delay = expiresAt - Date.now()
+    if (delay <= 0) {
+      logout()
+      return
+    }
+    const timer = setTimeout(logout, delay)
+    return () => clearTimeout(timer)
+  }, [expiresAt, logout])
+
   const login = async (username, password) => {
     const res = await api.post('/auth/login', { username, password })
     setUser(res.data)
+    setExpiresAt(res.data.expiresAt ?? null)
   }
 
   return (

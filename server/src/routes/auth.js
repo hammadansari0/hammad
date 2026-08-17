@@ -7,7 +7,8 @@ import { requireAuth } from '../middleware/auth.js';
 
 export const authRouter = Router();
 
-const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days
+const TOKEN_EXPIRY = '1h';
+const COOKIE_MAX_AGE = 60 * 60 * 1000; // 1 hour — matches TOKEN_EXPIRY
 
 function cookieOptions() {
   return {
@@ -42,11 +43,12 @@ authRouter.post('/login', async (req, res) => {
     }
 
     const token = jwt.sign({ sub: user.id, username: user.username }, config.jwtSecret, {
-      expiresIn: '7d',
+      expiresIn: TOKEN_EXPIRY,
     });
+    const { exp } = jwt.decode(token);
 
     setAuthCookie(res, token);
-    res.json({ success: true, username: user.username });
+    res.json({ success: true, username: user.username, expiresAt: exp * 1000 });
   } catch (err) {
     console.error('POST /api/cms/auth/login failed:', err);
     res.status(500).json({ error: 'Login failed.' });
@@ -59,7 +61,7 @@ authRouter.post('/logout', (req, res) => {
 });
 
 authRouter.get('/me', requireAuth, (req, res) => {
-  res.json({ username: req.user.username });
+  res.json({ username: req.user.username, expiresAt: req.user.exp * 1000 });
 });
 
 authRouter.post('/change-password', requireAuth, async (req, res) => {
