@@ -46,6 +46,27 @@ function IconButton({ icon: Icon, href }) {
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
 
+  // The mobile menu's collapse is a Framer Motion height animation, which
+  // drives per-frame layout writes on the fixed header. If that collapse
+  // starts while a native smooth scrollIntoView is still animating, Chrome
+  // cancels the scroll outright (the URL hash still updates, but the page
+  // never moves). So the menu can't close until the scroll has finished —
+  // wait for "scrollend", with a timeout fallback for browsers/cases where
+  // it never fires (e.g. already at the target, or no support).
+  const handleNavClick = (e, href) => {
+    e.preventDefault();
+    document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
+    let closed = false;
+    const closeMenu = () => {
+      if (closed) return;
+      closed = true;
+      window.removeEventListener("scrollend", closeMenu);
+      setIsOpen(false);
+    };
+    window.addEventListener("scrollend", closeMenu, { once: true });
+    setTimeout(closeMenu, 800);
+  };
+
   const {
     isDarkMode,
     toggleDarkMode
@@ -157,6 +178,7 @@ export default function Header() {
               <motion.a
                 key={link.href}
                 href={link.href}
+                onClick={(e) => handleNavClick(e, link.href)}
 
                 whileHover={{
                   y:-2
@@ -391,8 +413,7 @@ export default function Header() {
               <a
                 key={link.href}
                 href={link.href}
-
-                onClick={()=>setIsOpen(false)}
+                onClick={(e) => handleNavClick(e, link.href)}
 
                 className="
                   block
@@ -427,7 +448,6 @@ export default function Header() {
       }
 
       </AnimatePresence>
-
 
     </header>
   );

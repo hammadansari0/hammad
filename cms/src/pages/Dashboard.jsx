@@ -3,6 +3,7 @@ import { LayoutList, Mail, Settings, LogOut, Menu, X, Sun, Moon, Eye } from 'luc
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { BreadcrumbProvider } from '../context/BreadcrumbContext'
+import { useSessionState } from '../utils/usePersistentState'
 import SectionsList from '../components/SectionsList'
 import MessagesInbox from '../components/MessagesInbox'
 import SettingsPanel from '../components/SettingsPanel'
@@ -18,7 +19,7 @@ const TABS = [
 export default function Dashboard() {
   const { user, logout } = useAuth()
   const { isDarkMode, toggleDarkMode } = useTheme()
-  const [tab, setTab] = useState('sections')
+  const [tab, setTab] = useSessionState('cms:dashboard:tab', 'sections')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
 

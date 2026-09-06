@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Loader2, Mail, MailOpen, PenSquare, Reply, Paperclip } from 'lucide-react'
 import api from '../api/client'
 import { useBreadcrumbs } from '../context/BreadcrumbContext'
+import { useSessionState } from '../utils/usePersistentState'
 import ComposeModal from './ComposeModal'
 
 function formatSize(bytes) {
@@ -75,8 +76,8 @@ function MessageBubble({ align = 'left', who, meta, time, subject, body, attachm
         </div>
         <span className="text-xs text-gray-500 shrink-0">{time}</span>
       </div>
-      {subject && <p className="text-sm font-semibold mt-2">{subject}</p>}
-      <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-300 mt-1.5">{body}</p>
+      {subject && <p className="text-sm font-semibold mt-2 break-words">{subject}</p>}
+      <p className="text-sm whitespace-pre-wrap break-words text-gray-700 dark:text-gray-300 mt-1.5">{body}</p>
       <AttachmentChips replyId={replyId} attachments={attachments} />
     </div>
   )
@@ -98,22 +99,45 @@ function ReplyBubble({ reply }) {
 }
 
 export default function MessagesInbox() {
-  const [tab, setTab] = useState('inbox')
+  const [tab, setTab] = useSessionState('cms:messages:tab', 'inbox')
   const [messages, setMessages] = useState(null)
   const [sent, setSent] = useState(null)
   const [error, setError] = useState('')
+  // Only { kind, id } is persisted — the full detail (data) is refetched on
+  // restore so it can't go stale (read status, new replies, etc).
+  const [detailRef, setDetailRef] = useSessionState('cms:messages:detailRef', null)
   const [detail, setDetail] = useState(null) // { kind: 'inbox', data } | { kind: 'sent', data }
   const [composeMode, setComposeMode] = useState(null) // null | 'compose' | 'reply'
   const { setCrumbs } = useBreadcrumbs()
 
+  const closeDetail = () => {
+    setDetail(null)
+    setDetailRef(null)
+  }
+
   useEffect(() => {
     if (detail) {
       const name = detail.kind === 'inbox' ? detail.data.name : detail.data.toEmail
-      setCrumbs([{ label: 'Messages', onClick: () => setDetail(null) }, { label: name }])
+      setCrumbs([{ label: 'Messages', onClick: closeDetail }, { label: name }])
     } else {
       setCrumbs([{ label: 'Messages' }])
     }
   }, [detail])
+
+  useEffect(() => {
+    if (!detailRef || detail) return
+    const path = detailRef.kind === 'inbox' ? `/messages/${detailRef.id}` : `/emails/sent/${detailRef.id}`
+    api
+      .get(path)
+      .then((res) => {
+        setDetail({ kind: detailRef.kind, data: res.data })
+        if (detailRef.kind === 'inbox' && !res.data.isRead) {
+          api.patch(`/messages/${detailRef.id}/read`).catch(() => {})
+        }
+      })
+      .catch(() => setDetailRef(null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailRef])
 
   const loadInbox = async () => {
     try {
@@ -142,6 +166,7 @@ export default function MessagesInbox() {
     try {
       const res = await api.get(`/messages/${msg.id}`)
       setDetail({ kind: 'inbox', data: res.data })
+      setDetailRef({ kind: 'inbox', id: msg.id })
       setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, isRead: true } : m)))
       if (!msg.isRead) {
         api.patch(`/messages/${msg.id}/read`).catch(() => {})
@@ -155,6 +180,7 @@ export default function MessagesInbox() {
     try {
       const res = await api.get(`/emails/sent/${item.id}`)
       setDetail({ kind: 'sent', data: res.data })
+      setDetailRef({ kind: 'sent', id: item.id })
       setSent((prev) => prev.map((s) => (s.id === item.id ? { ...s, hasUnreadReply: false } : s)))
     } catch {
       setError('Failed to load sent email.')

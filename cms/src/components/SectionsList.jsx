@@ -4,6 +4,7 @@ import { SortableContext, rectSortingStrategy, arrayMove } from '@dnd-kit/sortab
 import { Loader2, Plus } from 'lucide-react'
 import api from '../api/client'
 import { useBreadcrumbs } from '../context/BreadcrumbContext'
+import { useSessionState } from '../utils/usePersistentState'
 import SectionCard from './SectionCard'
 import SectionDetail from './SectionDetail'
 import AddSectionModal from './AddSectionModal'
@@ -13,7 +14,7 @@ export default function SectionsList() {
   const [error, setError] = useState('')
   const [reorderError, setReorderError] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useSessionState('cms:sections:selectedId', null)
   const { setCrumbs } = useBreadcrumbs()
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -60,6 +61,10 @@ export default function SectionsList() {
   }
 
   const selected = sections?.find((s) => s.id === selectedId)
+
+  useEffect(() => {
+    if (sections && selectedId && !selected) setSelectedId(null)
+  }, [sections, selectedId, selected])
 
   useEffect(() => {
     if (selected) {
