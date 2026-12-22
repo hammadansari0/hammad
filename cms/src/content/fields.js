@@ -8,7 +8,7 @@ const image = (key, label) => ({ key, label, type: 'image' })
 const lines = (key, label) => ({ key, label, type: 'lines' })
 const list = (key, label, fields, addLabel, newItem = {}) => ({ key, label, type: 'list', fields, addLabel, newItem })
 
-const SEO_FIELDS = [
+export const SEO_FIELDS = [
   text('seoTitle', 'SEO title', { max: 60, placeholder: 'made automatically if empty' }),
   area('metaDescription', 'Search description', { max: 160 }),
   text('shareTitle', 'Share title (social media)'),
@@ -127,7 +127,7 @@ export const DOCS = {
         text('slug', 'Page address (/blog/...)', { placeholder: 'made from the title' }),
         text('date', 'Date', { placeholder: 'YYYY-MM-DD' }),
         area('summary', 'Short summary (cards and search results)'),
-        area('body', 'Article. Blank line between paragraphs, "## " for a heading, "- " for a list, [words](https://…) for a link'),
+        area('body', 'Article. Blank line between paragraphs, "## " for a heading, "- " for a list, [words](https://…) for a link', { rows: 18 }),
         lines('tags', 'Topics, one per line'),
         image('image', 'Image'),
         flag('hidden', 'Hide this post'),

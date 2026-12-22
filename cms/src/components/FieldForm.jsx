@@ -41,8 +41,8 @@ function Field({ field, value, onChange }) {
     // "lines" edits an array of strings; the server drops blank lines on save.
     input = (
       <textarea
-        rows={type === 'lines' ? 5 : 3}
-        className={textareaClass}
+        rows={field.rows ?? (type === 'lines' ? 5 : 3)}
+        className={field.rows ? `${inputClass} resize-y leading-6` : textareaClass}
         value={type === 'lines' ? (value ?? []).join('\n') : value ?? ''}
         onChange={(e) => onChange(type === 'lines' ? e.target.value.split('\n') : e.target.value)}
       />
