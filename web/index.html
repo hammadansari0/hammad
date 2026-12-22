@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- A saved dark theme must not flash light while the page starts. -->
+    <script>try{if(localStorage.getItem('theme')==='dark'){var d=document.documentElement;d.classList.add('dark','theme-pending');setTimeout(function(){d.classList.remove('theme-pending')},2000)}}catch(e){}</script>
     <!--head-->
     <link rel="icon" type="image/png" href="/favicon-32x32.png" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

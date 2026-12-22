@@ -81,7 +81,7 @@ function assignIds(items) {
 }
 
 function checkSeo(seo) {
-  if (seo.analyticsId && !/^G-[A-Z0-9]+$/.test(seo.analyticsId)) throw new ContentError('An Analytics ID looks like G-XXXXXXXXXX.');
+  if (seo.analyticsId && !/^(G|GTM)-[A-Z0-9]+$/.test(seo.analyticsId)) throw new ContentError('An Analytics ID looks like G-XXXXXXXXXX or GTM-XXXXXXXX.');
   for (const redirect of seo.redirects) {
     const from = redirect.from.trim().replace(/\/*$/, '/');
     const first = from.split('/')[1];

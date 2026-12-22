@@ -1,6 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap');
 @import "tailwindcss";
 
+/* dark: classes follow the toggle, not the operating system. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html.dark { background-color: #101828; color-scheme: dark; }
+html.theme-pending #root { visibility: hidden; }
+
 
 
 :root {

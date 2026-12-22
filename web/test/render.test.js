@@ -39,6 +39,14 @@ test('an unlisted page is published but nothing links to it', () => {
   for (const name of ['index.html', 'about/index.html']) assert.doesNotMatch(out[name], /href="\/terms\/"/);
 });
 
+test('a Tag Manager ID loads gtm.js on published pages only', () => {
+  const custom = { ...content, seo: { analyticsId: 'GTM-ABC123' } };
+  const html = renderSite(custom, options)['index.html'];
+  assert.match(html, /googletagmanager\.com\/gtm\.js\?id=GTM-ABC123/);
+  assert.doesNotMatch(html, /gtag\('config'/);
+  assert.doesNotMatch(renderRoute(custom, '/', { ...options, preview: true }).html, /googletagmanager/);
+});
+
 test('each visible page and project becomes a file', () => {
   assert.deepEqual(Object.keys(files).sort(), [
     '404.html', 'about/index.html', 'index.html', 'llms.txt', 'projects/index.html', 'projects/one/index.html', 'robots.txt', 'sitemap.xml',

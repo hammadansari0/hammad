@@ -27,6 +27,15 @@ function siteModel(content) {
   };
 }
 
+// A GTM- container is loaded by gtm.js and carries its own settings; a G-
+// measurement ID uses gtag.js and has to be configured here.
+function analyticsTags(id) {
+  const tagManager = id.startsWith('GTM-');
+  const src = `https://www.googletagmanager.com/${tagManager ? 'gtm.js' : 'gtag/js'}?id=${id}`;
+  const config = tagManager ? '' : `;gtag('config','${id}')`;
+  return `<script async src="${src}"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date())${config}</script>`;
+}
+
 function routes(model) {
   return [
     ...model.pages.map((page) => ({ path: page.path, type: 'page', page })),
@@ -157,7 +166,7 @@ function headTags(content, model, route, options) {
   const shareTitle = item.shareTitle || info.title;
   const shareDescription = item.shareDescription || info.description;
   // The ID is checked here as well as on save, because it goes into a script.
-  const analytics = !preview && /^G-[A-Z0-9]+$/.test(seo.analyticsId ?? '') ? seo.analyticsId : null;
+  const analytics = !preview && /^(G|GTM)-[A-Z0-9]+$/.test(seo.analyticsId ?? '') ? seo.analyticsId : null;
 
   return [
     `<title>${escapeHtml(info.title)}</title>`,
@@ -172,9 +181,7 @@ function headTags(content, model, route, options) {
     meta('property', 'og:image', info.image && new URL(info.image, siteUrl).href),
     meta('name', 'twitter:card', info.image ? 'summary_large_image' : 'summary'),
     `<script type="application/ld+json">${scriptJson(structuredData(content, model, route, info, siteUrl))}</script>`,
-    analytics
-      ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${analytics}"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${analytics}')</script>`
-      : '',
+    analytics ? analyticsTags(analytics) : '',
   ]
     .filter(Boolean)
     .join('\n');

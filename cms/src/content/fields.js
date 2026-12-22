@@ -142,7 +142,7 @@ export const DOCS = {
       text('jobTitle', 'Job title (structured data)', { placeholder: 'your headline if empty' }),
       lines('knowsAbout', 'Topics you know, one per line'),
       text('googleVerification', 'Search Console verification code'),
-      text('analyticsId', 'Google Analytics ID', { placeholder: 'G-XXXXXXXXXX' }),
+      text('analyticsId', 'Google Analytics or Tag Manager ID', { placeholder: 'G-XXXXXXXXXX or GTM-XXXXXXXX' }),
       area('robotsTxt', 'robots.txt (empty = allow everything)'),
       flag('blockAiTraining', 'Ask AI training crawlers not to use the site (AI search still allowed)'),
       list('redirects', 'Redirects', [text('from', 'Old address', { placeholder: '/old-page/' }), text('to', 'New address', { placeholder: '/new-page/' })], 'Add redirect'),
