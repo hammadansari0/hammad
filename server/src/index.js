@@ -12,6 +12,7 @@ import { cvRouter } from './routes/cv.js';
 import { seoRouter } from './routes/seo.js';
 import { notesRouter } from './routes/notes.js';
 import { contactRouter } from './routes/contact.js';
+import { createGamesRouter } from './routes/games.js';
 import { requireAuth } from './middleware/auth.js';
 import { createMailRouter } from './routes/mail.js';
 import { syncNow } from './mail/imap.js';
@@ -32,6 +33,7 @@ app.use('/api/cms/seo', requireAuth, seoRouter);
 app.use('/api/cms/contact', requireAuth, contactRouter);
 app.use('/api/cms/mail', requireAuth, createMailRouter());
 app.use('/api/cms', requireAuth, contentRouter, cmsRouter);
+app.use('/api/games', createGamesRouter());
 app.use('/api', publicRouter);
 
 // One Node process serves both the public domain and the CMS subdomain

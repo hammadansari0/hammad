@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Play Tic-Tac-Toe and Dots and Boxes with a friend | Hammad Ansari</title>
+  <meta name="description" content="Free two-player games in your phone's browser. Create a room, share the link and play. No sign-up.">
+  <link rel="canonical" href="https://hammadansari.com.np/play/">
+  <link rel="icon" type="image/png" href="/favicon-32x32.png">
+  <link rel="stylesheet" href="/play/play.css?v=1">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/" class="home">&larr; hammadansari.com.np</a>
+      <h1>Play with a friend</h1>
+    </header>
+
+    <p id="error" role="alert" hidden></p>
+    <noscript><p>The games need JavaScript.</p></noscript>
+
+    <form id="name-screen" class="card" hidden>
+      <p id="invite-note" class="note" hidden></p>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="20" autocomplete="nickname" required>
+      <button class="primary">Continue</button>
+    </form>
+
+    <section id="menu-screen" hidden>
+      <div class="card">
+        <h2>Host a game</h2>
+        <button class="primary" data-host="tictactoe">Tic-Tac-Toe</button>
+        <button class="primary" data-host="dots">Dots and Boxes</button>
+      </div>
+      <form id="join-form" class="card">
+        <h2>Join a game</h2>
+        <label for="code">Room code</label>
+        <input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+        <button class="secondary">Join</button>
+      </form>
+      <button class="link" id="change-name">Change name</button>
+    </section>
+
+    <section id="lobby-screen" class="card" hidden>
+      <p class="note">Room code</p>
+      <p id="room-code" class="code"></p>
+      <button class="primary" id="share">Send invite link</button>
+      <button class="secondary" id="copy">Copy link</button>
+      <p class="note">Waiting for your friend to join&hellip;</p>
+      <button class="link" data-leave>Close room</button>
+    </section>
+
+    <section id="game-screen" hidden>
+      <div class="players">
+        <div id="player-0" class="player"><span class="who"></span><span class="info"></span></div>
+        <div id="player-1" class="player"><span class="who"></span><span class="info"></span></div>
+      </div>
+      <p id="status" aria-live="polite"></p>
+      <div id="board"></div>
+      <button class="primary" id="rematch" hidden>Play again</button>
+      <button class="link" data-leave>Leave game</button>
+    </section>
+
+    <p class="privacy">No sign-up and no score history. Names and the board are kept only while a room is open.</p>
+  </main>
+  <script src="/play/play.js?v=1"></script>
+</body>
+</html>
