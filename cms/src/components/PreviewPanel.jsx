@@ -1,25 +1,8 @@
 import { X, ExternalLink } from 'lucide-react'
 
-// The public site and the CMS are deployed on a domain + subdomain pair
-// (e.g. hammadansari.com.np / app.hammadansari.com.np). Derive the public
-// site's origin from the CMS's own hostname so this works regardless of
-// the exact domain. In local dev the two apps run on different Vite ports
-// (5173/5174), so reusing the CMS's own port here would silently point the
-// preview at the CMS itself — VITE_PUBLIC_SITE_ORIGIN overrides that case.
-function publicSiteOrigin() {
-  if (import.meta.env.VITE_PUBLIC_SITE_ORIGIN) return import.meta.env.VITE_PUBLIC_SITE_ORIGIN
-  const { protocol, hostname, port } = window.location
-  const publicHost = hostname.replace(/^app\./, '')
-  const portSuffix = port ? `:${port}` : ''
-  return `${protocol}//${publicHost}${portSuffix}`
-}
-
 export default function PreviewPanel({ onClose }) {
-  // The timestamp forces every open to be a genuinely fresh navigation —
-  // without it, an unchanged URL can be served from the browser's (or an
-  // intermediate proxy's) HTTP cache instead of re-fetching the DB-backed
-  // preview content.
-  const previewUrl = `${publicSiteOrigin()}/?preview=1&_=${Date.now()}`
+  // Rendered by the API from saved drafts; the timestamp avoids any cached copy.
+  const previewUrl = `/api/cms/preview/?_=${Date.now()}`
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-sm">

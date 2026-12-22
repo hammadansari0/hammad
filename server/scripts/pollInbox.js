@@ -1,12 +1,12 @@
 // CLI entry point for cron: `node server/scripts/pollInbox.js`. Runs one
-// poll pass and exits, so it works even if the cPanel Passenger app has
-// gone idle and isn't running the in-process interval poller.
-import { pollInbox } from '../src/email/inboundPoller.js';
+// mailbox sync and exits, so it works even if the cPanel Passenger app has
+// gone idle and isn't running the in-process timer.
+import { syncNow } from '../src/mail/imap.js';
 import { pool } from '../src/db.js';
 
-pollInbox()
+syncNow()
   .catch((err) => {
-    console.error('pollInbox failed:', err);
+    console.error('Mail sync failed:', err.message);
     process.exitCode = 1;
   })
   .finally(() => pool.end());

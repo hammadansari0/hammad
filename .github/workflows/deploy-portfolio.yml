@@ -1,0 +1,94 @@
+name: Deploy Portfolio
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'web/**'
+      - '.github/workflows/deploy-portfolio.yml'
+  workflow_dispatch:
+
+# A newer push waits for a running deploy instead of cancelling it halfway.
+concurrency:
+  group: deploy-portfolio
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install, build and test
+        working-directory: web
+        run: npm ci && npm test
+
+      - name: Upload build
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "web-build/*"
+          target: "~/hammad-app/releases/portfolio/${{ github.sha }}"
+          strip_components: 0
+          overwrite: true
+
+      # Symlink rename is atomic, so the publisher never sees a half-uploaded
+      # renderer. No restart needed.
+      # Releases are kept per app so one app's pruning can't touch the other's.
+      - name: Cut over (zero-downtime symlink swap)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            cd ~/hammad-app
+            SHA="${{ github.sha }}"
+            REL="releases/portfolio/$SHA"
+            test -f "$REL/web-build/server/render.mjs"
+            ln -sfn "$REL/web-build" web-build.tmp && mv -Tf web-build.tmp web-build
+            # Keep the live release and the two newest others for rollback.
+            cd releases/portfolio
+            ls -1dt */ | sed 's#/$##' | { grep -vx "$SHA" || true; } | tail -n +3 | xargs -r rm -rf
+
+      # Re-render the published content with the new design. Does nothing
+      # until the first Publish from the CMS.
+      - name: Republish the site
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            cd ~/hammad-app/server
+            test -f scripts/publish.js || { echo "Deploy the CMS first."; exit 0; }
+            source "$(find ~/nodevenv/hammad-app -maxdepth 3 -name activate | sort -V | tail -n1)"
+            node scripts/publish.js --if-published
+
+      - name: Send result email
+        if: success() || failure()
+        uses: ./.github/actions/notify
+        with:
+          name: Portfolio
+          url: https://hammadansari.com.np
+          status: ${{ job.status }}
+          server: ${{ secrets.SMTP_HOST }}
+          port: ${{ secrets.SMTP_PORT }}
+          username: ${{ secrets.SMTP_USER }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          to: ${{ secrets.EMAIL_TO }}

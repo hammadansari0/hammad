@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs';
 import cookieParser from 'cookie-parser';
 import multer from 'multer';
 import path from 'node:path';
@@ -6,21 +7,27 @@ import { config } from './config.js';
 import { publicRouter } from './routes/public.js';
 import { authRouter } from './routes/auth.js';
 import { cmsRouter } from './routes/sections.js';
-import { previewRouter } from './routes/preview.js';
+import { contentRouter, previewRouter } from './routes/content.js';
+import { cvRouter } from './routes/cv.js';
+import { notesRouter } from './routes/notes.js';
 import { requireAuth } from './middleware/auth.js';
-import { pollInbox } from './email/inboundPoller.js';
+import { createMailRouter } from './routes/mail.js';
+import { syncNow } from './mail/imap.js';
 
 const app = express();
 
 app.set('trust proxy', 1);
 app.use(cookieParser());
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 app.use('/uploads', express.static(config.uploadsDir));
 
 app.use('/api/cms/auth', authRouter);
 app.use('/api/cms/preview', requireAuth, previewRouter);
-app.use('/api/cms', requireAuth, cmsRouter);
+app.use('/api/cms/cv', requireAuth, cvRouter);
+app.use('/api/cms/notes', requireAuth, notesRouter);
+app.use('/api/cms/mail', requireAuth, createMailRouter());
+app.use('/api/cms', requireAuth, contentRouter, cmsRouter);
 app.use('/api', publicRouter);
 
 // One Node process serves both the public domain and the CMS subdomain
@@ -28,21 +35,29 @@ app.use('/api', publicRouter);
 // per domain on this account, so per-request Host-header routing is the
 // robust option instead of relying on two separate deployments). APP_MODE
 // forces a root regardless of hostname — useful for local dev.
-function rootDistDirFor(req) {
-  if (config.appMode === 'cms') return config.cmsDistDir;
-  if (config.appMode === 'public') return config.publicDistDir;
-  return req.hostname?.startsWith('app.') ? config.cmsDistDir : config.publicDistDir;
+function isCmsRequest(req) {
+  if (config.appMode === 'auto') return Boolean(req.hostname?.startsWith('app.'));
+  return config.appMode === 'cms';
 }
 
-// SPA static + fallback for client-side routes (both the public site and
-// the CMS are client-rendered single-page apps), chosen per request host.
-app.use((req, res, next) => express.static(rootDistDirFor(req))(req, res, next));
+const cmsStatic = express.static(config.cmsDistDir);
+const siteStatic = express.static(config.siteDir);
+const legacyStatic = express.static(config.publicDistDir);
+// The website's own assets, needed by the preview inside the CMS.
+const webAssets = express.static(path.join(config.webBuildDir, 'client'), { index: false });
+const sitePublished = () => fs.existsSync(path.join(config.siteDir, 'index.html'));
+
+app.use((req, res, next) => {
+  if (isCmsRequest(req)) return cmsStatic(req, res, () => webAssets(req, res, next));
+  // Before the first publish, the public domain keeps serving the old build.
+  return (sitePublished() ? siteStatic : legacyStatic)(req, res, next);
+});
 
 app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
-    return next();
-  }
-  res.sendFile(path.join(rootDistDirFor(req), 'index.html'));
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+  if (isCmsRequest(req)) return res.sendFile(path.join(config.cmsDistDir, 'index.html'));
+  if (sitePublished()) return res.status(404).sendFile(path.join(config.siteDir, '404.html'));
+  res.sendFile(path.join(config.publicDistDir, 'index.html'));
 });
 
 // Multer throws before route handlers run (e.g. file over the 10MB limit,
@@ -67,13 +82,10 @@ app.listen(config.port, () => {
   console.log(`Server listening on port ${config.port} (${config.nodeEnv}, APP_MODE=${config.appMode})`);
 });
 
-// Best-effort in-process fallback so inbound replies still get picked up
-// without cron being set up — a cPanel Node app can go idle between
-// requests, so this is a supplement to (not a replacement for) the
-// `npm run poll-inbox` cron job, which is what guarantees timely delivery.
+// Best-effort in-process sync. A cPanel Node app can go idle between requests,
+// so the `npm run poll-inbox` cron job is what guarantees timely delivery.
 if (config.imap.configured) {
-  pollInbox().catch((err) => console.error('[inboundPoller] initial poll failed:', err.message));
-  setInterval(() => {
-    pollInbox().catch((err) => console.error('[inboundPoller] poll failed:', err.message));
-  }, config.imap.pollIntervalMs);
+  const sync = () => syncNow().catch((err) => console.error('[mail] sync failed:', err.message));
+  sync();
+  setInterval(sync, config.imap.pollIntervalMs);
 }

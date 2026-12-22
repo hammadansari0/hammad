@@ -29,3 +29,8 @@ html {
 body {
   font-family: 'Poppins', sans-serif;
 }
+
+/* Edge adds its own reveal button, which would sit beside ours. */
+input::-ms-reveal {
+  display: none;
+}

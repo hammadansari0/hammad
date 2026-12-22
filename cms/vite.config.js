@@ -15,6 +15,7 @@ export default defineConfig({
       // runtimeCaching entries are added, so /api/* always hits the network
       // and can never serve stale CMS data from the service worker cache.
       workbox: {
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
@@ -45,6 +46,10 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': 'http://localhost:4000',
+      // Website assets and uploads, for the preview and image thumbnails.
+      '/site-assets': 'http://localhost:4000',
+      '/assets': 'http://localhost:4000',
+      '/uploads': 'http://localhost:4000',
     },
   },
 })

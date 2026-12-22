@@ -1,0 +1,13 @@
+# For the public domain's folder, after the cut-over. Keep a copy of the old
+# file, and keep any lines cPanel added that are not the Passenger block.
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+# Host conditions keep these rules away from the CMS subdomain.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} ^(www\.)?hammadansari\.com\.np$ [NC]
+RewriteRule ^ https://hammadansari.com.np%{REQUEST_URI} [R=301,L]
+
+RewriteCond %{HTTP_HOST} ^www\.hammadansari\.com\.np$ [NC]
+RewriteRule ^ https://hammadansari.com.np%{REQUEST_URI} [R=301,L]

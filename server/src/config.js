@@ -43,16 +43,31 @@ export const config = {
   // the public domain) to authenticate. Leave blank for local dev.
   cookieDomain: process.env.COOKIE_DOMAIN || null,
 
-  db: {
-    socketPath: process.env.DB_SOCKET_PATH || null,
-    host: process.env.DB_SOCKET_PATH ? null : required('DB_HOST'),
-    port: Number(process.env.DB_PORT) || 3306,
-    user: required('DB_USER'),
-    password: process.env.DB_PASSWORD ?? '',
-    database: required('DB_NAME'),
-  },
+  dbPath: process.env.DB_PATH === ':memory:' ? ':memory:' : path.resolve(serverRoot, process.env.DB_PATH || './data/cms.sqlite'),
+
+  // The old database. Only read once, to copy its contents into SQLite; remove
+  // these settings after the MySQL database has been deleted.
+  mysql: process.env.DB_NAME
+    ? {
+        ...(process.env.DB_SOCKET_PATH
+          ? { socketPath: process.env.DB_SOCKET_PATH }
+          : { host: process.env.DB_HOST, port: Number(process.env.DB_PORT) || 3306 }),
+        user: process.env.DB_USER,
+        password: process.env.DB_PASSWORD ?? '',
+        database: process.env.DB_NAME,
+      }
+    : null,
 
   jwtSecret: required('JWT_SECRET'),
+
+  // Where "forgot password" links are sent, and the CMS address they point
+  // to. The URL comes from config rather than the request's Host header,
+  // which the caller controls and could point at their own site.
+  recoveryEmail: process.env.RECOVERY_EMAIL || process.env.ADMIN_NOTIFY_EMAIL,
+  cmsUrl: (
+    process.env.CMS_URL ||
+    (process.env.NODE_ENV === 'production' ? 'https://app.hammadansari.com.np' : 'http://localhost:5173')
+  ).replace(/\/+$/, ''),
 
   smtp: {
     configured: smtpConfigured,
@@ -75,13 +90,26 @@ export const config = {
     secure: process.env.IMAP_SECURE !== 'false',
     user: process.env.IMAP_USER || process.env.SMTP_USER,
     password: process.env.IMAP_PASSWORD || process.env.SMTP_PASSWORD,
-    mailbox: process.env.IMAP_MAILBOX || 'INBOX',
     pollIntervalMs: Number(process.env.IMAP_POLL_INTERVAL_MS) || 3 * 60 * 1000,
   },
+
+  // Web push keys for new-mail notifications (`npx web-push generate-vapid-keys`).
+  vapid: { publicKey: process.env.VAPID_PUBLIC_KEY || '', privateKey: process.env.VAPID_PRIVATE_KEY || '' },
 
   publicDistDir: path.resolve(serverRoot, process.env.PUBLIC_DIST_DIR || '../dist'),
   cmsDistDir: path.resolve(serverRoot, process.env.CMS_DIST_DIR || '../cms-dist'),
   uploadsDir: path.resolve(serverRoot, process.env.UPLOADS_DIR || './uploads'),
+
+  // The public site. `web-build/` is what the web deploy ships; publishing
+  // renders it into siteDir. Until WEB_ROOT is set, siteDir is served by this
+  // process; after the cut-over, point WEB_ROOT at the web server's folder.
+  webBuildDir: path.resolve(serverRoot, process.env.WEB_BUILD_DIR || '../web-build'),
+  siteDir: path.resolve(serverRoot, process.env.WEB_ROOT || '../site'),
+  manifestPath: path.resolve(serverRoot, process.env.PUBLISH_MANIFEST || './published-manifest.json'),
+  siteUrl: (process.env.SITE_URL || 'https://hammadansari.com.np').replace(/\/+$/, ''),
+  // Where the published contact form posts. Empty means "same address as the
+  // page", which works while this process still serves the public domain.
+  publicApiUrl: (process.env.PUBLIC_API_URL || (process.env.WEB_ROOT ? process.env.CMS_URL || 'https://app.hammadansari.com.np' : '')).replace(/\/+$/, ''),
 
   // Deliberately NOT under uploadsDir (which is served publicly at
   // /uploads) — email attachments are only readable through the

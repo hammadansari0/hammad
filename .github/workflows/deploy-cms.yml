@@ -1,0 +1,195 @@
+name: Deploy CMS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'cms/**'
+      - 'server/**'
+      - 'app.js'
+      - '.github/workflows/deploy-cms.yml'
+  workflow_dispatch:
+
+# A newer push waits for a running deploy instead of cancelling it halfway.
+concurrency:
+  group: deploy-cms
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            cms/package-lock.json
+            server/package-lock.json
+
+      - name: Install and test the API
+        working-directory: server
+        run: npm ci && npm test
+
+      - name: Build CMS Admin App
+        working-directory: cms
+        run: npm ci && npm run build
+
+      # Checked before anything is uploaded: the API needs node:sqlite, and an
+      # idle app restarting on new code with an old Node would stay down.
+      - name: Check the server runs Node 22.13 or newer
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            source "$(find ~/nodevenv/hammad-app -maxdepth 3 -name activate | sort -V | tail -n1)"
+            node -v
+            node -e "require('node:sqlite')"
+
+      # The shared server never runs npm: dependencies are installed here and
+      # shipped with the code. None of them has a compiled part.
+      - name: Package the API
+        run: tar -czf api.tgz app.js server/src server/migrations server/scripts server/package.json server/package-lock.json server/.env.example server/node_modules
+
+      - name: Upload CMS build
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "cms-dist/*"
+          target: "~/hammad-app/releases/cms/${{ github.sha }}"
+          overwrite: true
+
+      - name: Upload API package
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "api.tgz"
+          target: "~/hammad-app/releases/api/${{ github.sha }}"
+          overwrite: true
+
+      # Everything is prepared beside the live app. The live code is replaced
+      # only after the database is migrated and checked.
+      - name: Prepare, migrate and switch over
+        id: switch
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            APP_DIR="$HOME/hammad-app"
+            SHA="${{ github.sha }}"
+            STAGE="$APP_DIR/releases/api/$SHA"
+            PREV="$APP_DIR/releases/api/previous"
+            source "$(find ~/nodevenv/hammad-app -maxdepth 3 -name activate | sort -V | tail -n1)"
+
+            rm -rf "$PREV"
+            cd "$STAGE"
+            nice tar -xzf api.tgz
+            rm api.tgz
+            cp "$APP_DIR/server/.env" server/.env
+            trap 'rm -f "$STAGE/server/.env"' EXIT
+            export DB_PATH="$APP_DIR/server/data/cms.sqlite"
+            cd server
+            node migrations/run.js
+            node --input-type=module -e "
+              const { pool } = await import('./src/db.js');
+              for (const table of ['admin_users', 'content_docs']) {
+                const [[row]] = await pool.query('SELECT COUNT(*) AS n FROM ' + table);
+                console.log(table + ': ' + row.n);
+                if (!row.n) throw new Error(table + ' is empty; the live app is left as it is');
+              }
+            "
+
+            mkdir -p "$PREV"
+            for item in src migrations scripts node_modules package.json package-lock.json .env.example; do
+              if [ -e "$APP_DIR/server/$item" ]; then mv "$APP_DIR/server/$item" "$PREV/"; fi
+              mv "$STAGE/server/$item" "$APP_DIR/server/"
+            done
+            cp "$STAGE/app.js" "$APP_DIR/app.js"
+            mkdir -p "$APP_DIR/tmp" && touch "$APP_DIR/tmp/restart.txt"
+
+      # Only the new code answers this preflight with 204.
+      - name: Check both sites answer
+        id: health
+        run: |
+          for attempt in $(seq 1 12); do
+            sleep 10
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS https://hammadansari.com.np/api/contact || true)
+            home=$(curl -s -o /dev/null -w '%{http_code}' https://hammadansari.com.np/ || true)
+            data=$(curl -s -o /dev/null -w '%{http_code}' https://hammadansari.com.np/api/sections || true)
+            cms=$(curl -s -o /dev/null -w '%{http_code}' https://app.hammadansari.com.np/api/cms/auth/me || true)
+            echo "attempt $attempt: preflight=$code home=$home data=$data cms=$cms"
+            if [ "$code $home $data $cms" = "204 200 200 401" ]; then exit 0; fi
+          done
+          exit 1
+
+      - name: Roll back the API
+        if: failure() && (steps.switch.outcome == 'failure' || steps.health.outcome == 'failure')
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            APP_DIR="$HOME/hammad-app"
+            PREV="$APP_DIR/releases/api/previous"
+            tail -n 40 "$APP_DIR/stderr.log" 2>/dev/null || true
+            for item in src migrations scripts node_modules package.json package-lock.json .env.example; do
+              if [ -e "$PREV/$item" ]; then
+                rm -rf "$APP_DIR/server/$item"
+                mv "$PREV/$item" "$APP_DIR/server/"
+              fi
+            done
+            touch "$APP_DIR/tmp/restart.txt"
+
+      # Symlink rename is atomic, so visitors never see a half-uploaded build.
+      # Express reads through the link on every request: no restart needed.
+      # Releases are kept per app so one app's pruning can't touch the other's.
+      - name: Cut over (zero-downtime symlink swap)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -e
+            cd ~/hammad-app
+            SHA="${{ github.sha }}"
+            REL="releases/cms/$SHA"
+            test -f "$REL/cms-dist/index.html"
+            if [ -e cms-dist ] && [ ! -L cms-dist ]; then rm -rf cms-dist; fi
+            ln -sfn "$REL/cms-dist" cms-dist.tmp && mv -Tf cms-dist.tmp cms-dist
+            # Keep the live release and the two newest others for rollback.
+            cd releases/cms
+            ls -1dt */ | sed 's#/$##' | { grep -vx "$SHA" || true; } | tail -n +3 | xargs -r rm -rf
+            rm -rf ../api/"$SHA"
+
+      - name: Send result email
+        if: success() || failure()
+        uses: ./.github/actions/notify
+        with:
+          name: CMS
+          url: https://app.hammadansari.com.np
+          status: ${{ job.status }}
+          server: ${{ secrets.SMTP_HOST }}
+          port: ${{ secrets.SMTP_PORT }}
+          username: ${{ secrets.SMTP_USER }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          to: ${{ secrets.EMAIL_TO }}

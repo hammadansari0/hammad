@@ -1,25 +1,35 @@
 import { useState } from 'react'
-import { LayoutList, Mail, Settings, LogOut, Menu, X, Sun, Moon, Eye } from 'lucide-react'
+import { LayoutList, FileText, Search, FileDown, StickyNote, Mail, Settings, LogOut, Menu, X, Sun, Moon, Eye } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { BreadcrumbProvider } from '../context/BreadcrumbContext'
 import { useSessionState } from '../utils/usePersistentState'
-import SectionsList from '../components/SectionsList'
-import MessagesInbox from '../components/MessagesInbox'
+import ContentPanel from '../components/ContentPanel'
+import PagesPanel from '../components/PagesPanel'
+import SeoPanel from '../components/SeoPanel'
+import CvPanel from '../components/CvPanel'
+import NotesPanel from '../components/NotesPanel'
+import QuickNote from '../components/QuickNote'
+import PublishButton from '../components/PublishButton'
+import MailPanel from '../components/MailPanel'
 import SettingsPanel from '../components/SettingsPanel'
 import PreviewPanel from '../components/PreviewPanel'
 import BreadcrumbBar from '../components/BreadcrumbBar'
 
 const TABS = [
-  { key: 'sections', label: 'Sections', icon: LayoutList },
-  { key: 'messages', label: 'Messages', icon: Mail },
+  { key: 'content', label: 'Content', icon: FileText },
+  { key: 'pages', label: 'Pages', icon: LayoutList },
+  { key: 'seo', label: 'SEO', icon: Search },
+  { key: 'cv', label: 'CV', icon: FileDown },
+  { key: 'notes', label: 'Notes', icon: StickyNote },
+  { key: 'messages', label: 'Mail', icon: Mail },
   { key: 'settings', label: 'Settings', icon: Settings },
 ]
 
 export default function Dashboard() {
   const { user, logout } = useAuth()
   const { isDarkMode, toggleDarkMode } = useTheme()
-  const [tab, setTab] = useSessionState('cms:dashboard:tab', 'sections')
+  const [tab, setTab] = useSessionState('cms:dashboard:tab', 'content')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
 
@@ -76,6 +86,7 @@ export default function Dashboard() {
           <Eye size={16} />
           Preview site
         </button>
+        <PublishButton />
         <nav className="space-y-1">
           {TABS.map(({ key, label, icon: Icon }) => (
             <button
@@ -105,13 +116,19 @@ export default function Dashboard() {
         <BreadcrumbProvider>
           <BreadcrumbBar />
           <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 md:p-10 max-w-5xl">
-            {tab === 'sections' && <SectionsList />}
-            {tab === 'messages' && <MessagesInbox />}
+            {/* A tab remembered from the old CMS falls back to Content. */}
+            {(tab === 'content' || tab === 'sections') && <ContentPanel />}
+            {tab === 'pages' && <PagesPanel />}
+            {tab === 'seo' && <SeoPanel />}
+            {tab === 'cv' && <CvPanel />}
+            {tab === 'notes' && <NotesPanel />}
+            {tab === 'messages' && <MailPanel />}
             {tab === 'settings' && <SettingsPanel />}
           </div>
         </BreadcrumbProvider>
       </main>
 
+      {tab !== 'notes' && <QuickNote />}
       {previewOpen && <PreviewPanel onClose={() => setPreviewOpen(false)} />}
     </div>
   )

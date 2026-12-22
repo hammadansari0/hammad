@@ -1,0 +1,45 @@
+name: Deploy notification email
+description: Emails the result of a deploy. Shared by the portfolio and CMS workflows.
+
+inputs:
+  name: { description: What was deployed, required: true }
+  url: { description: Live address, required: true }
+  status: { description: success or failure, required: true }
+  server: { required: true }
+  port: { required: true }
+  username: { required: true }
+  password: { required: true }
+  to: { required: true }
+
+runs:
+  using: composite
+  steps:
+    - uses: dawidd6/action-send-mail@v3
+      with:
+        server_address: ${{ inputs.server }}
+        server_port: ${{ inputs.port }}
+        secure: true
+        username: ${{ inputs.username }}
+        password: ${{ inputs.password }}
+        to: ${{ inputs.to }}
+        from: "Hammad Ansari Portfolio <${{ inputs.username }}>"
+        subject: "${{ inputs.status == 'success' && '✅' || '❌' }} ${{ inputs.name }} deploy ${{ inputs.status == 'success' && 'succeeded' || 'failed' }} - ${{ github.repository }}"
+        html_body: |
+          <!doctype html>
+          <html>
+            <body style="margin:0; padding:40px 16px; background-color:#2a1a3e; font-family:'Poppins',Arial,Helvetica,sans-serif;">
+              <table role="presentation" width="100%" style="max-width:520px; margin:0 auto; background-color:#1e1b4b; border-radius:24px; border:1px solid rgba(255,255,255,0.22);">
+                <tr>
+                  <td style="height:6px; background-color:${{ inputs.status == 'success' && '#a855f7' || '#ef4444' }};"></td>
+                </tr>
+                <tr>
+                  <td style="padding:36px; color:#a3a3ad; font-size:14px; line-height:1.8;">
+                    <div style="font-size:20px; font-weight:700; color:#f5f5f7;">${{ inputs.name }} deploy ${{ inputs.status == 'success' && 'succeeded' || 'failed' }}</div>
+                    <p>${{ github.repository }} · branch <code>${{ github.ref_name }}</code></p>
+                    <p><a href="${{ inputs.url }}" style="color:#c084fc;">${{ inputs.url }}</a></p>
+                    <p><a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" style="color:#7a7a85;">View workflow run →</a></p>
+                  </td>
+                </tr>
+              </table>
+            </body>
+          </html>

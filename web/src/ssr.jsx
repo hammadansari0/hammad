@@ -1,0 +1,265 @@
+// Server entry. Turns published content into the HTML files of the site.
+// The API imports the built version of this (web-build/server/render.mjs),
+// so it must stay a pure function: content in, strings out.
+import { StrictMode } from 'react';
+import { renderToString } from 'react-dom/server';
+import App from './App';
+
+const pathOf = (page) => (page.slug ? `/${page.slug}/` : '/');
+
+function siteModel(content) {
+  const pages = (content.pages?.items ?? [])
+    .filter((p) => p.visible !== false)
+    .map((p) => ({ ...p, path: pathOf(p), blocks: (p.blocks ?? []).filter((b) => !b.hidden) }));
+  const listing = pages.find((p) => p.blocks.some((b) => b.type === 'projects' && !b.featuredOnly));
+  // Phone and location are for the CV only and never go on the public site.
+  const { phone: _phone, location: _location, ...profile } = content.profile ?? {};
+
+  return {
+    pages,
+    profile,
+    nav: pages.filter((p) => !p.inFooter).map((p) => ({ title: p.title, path: p.path })),
+    footerLinks: pages.filter((p) => p.inFooter).map((p) => ({ title: p.title, path: p.path })),
+    projectsPath: listing?.path ?? null,
+    projects: listing ? (content.projects?.items ?? []) : [],
+  };
+}
+
+function routes(model) {
+  return [
+    ...model.pages.map((page) => ({ path: page.path, type: 'page', page })),
+    ...model.projects.map((project) => ({ path: `/projects/${project.slug}/`, type: 'project', project })),
+  ];
+}
+
+// Only what this page shows is embedded in it, so hidden content stays private.
+function pageData(content, model, route, options) {
+  const data = {
+    base: options.base ?? '',
+    apiBase: options.apiBase ?? '',
+    preview: Boolean(options.preview),
+    settings: content.settings ?? {},
+    nav: model.nav,
+    footerLinks: model.footerLinks,
+    cvUrl: content.cvUrl ?? null,
+    profile: model.profile,
+    projectsPath: model.projectsPath,
+    page: { type: route.type, path: route.path, blocks: route.page?.blocks ?? [] },
+  };
+  if (route.project) data.project = route.project;
+  for (const { type } of route.page?.blocks ?? []) {
+    if (type === 'projects') data.projects = content.projects;
+    if (type === 'about') data.skills = content.skills;
+    if (['experience', 'education', 'certifications'].includes(type)) data[type] = content[type];
+  }
+  return data;
+}
+
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function clip(text, max = 160) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  return clean.length <= max ? clean : `${clean.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+}
+
+// JSON inside a script tag: "<" is escaped so content can't close it early.
+const scriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+
+// What a route says about itself to search engines and link previews.
+function pageMeta(content, route) {
+  const { name = '', headline = '', tagline = '', summary = '', photo } = content.profile ?? {};
+  const seo = content.seo ?? {};
+  const item = route.project ?? route.page;
+  const isHome = route.type === 'page' && !route.page.slug;
+  const label = route.project?.name ?? route.page?.title;
+
+  const pattern = seo.titlePattern?.includes('%page%') ? seo.titlePattern : `%page% | ${name}`;
+  const title = item.seoTitle || (isHome ? [name, headline].filter(Boolean).join(' | ') : pattern.replace('%page%', () => label));
+  const own = route.project ? route.project.summary || route.project.description : isHome ? tagline : '';
+  const description = clip(item.metaDescription || own || seo.defaultDescription || summary);
+  return { title, label, description, image: item.shareImage || route.project?.image || seo.defaultImage || photo };
+}
+
+// schema.org data: who this is, and what each page holds.
+function structuredData(content, model, route, meta, siteUrl) {
+  const profile = content.profile ?? {};
+  const seo = content.seo ?? {};
+  const abs = (value) => (value ? new URL(value, siteUrl).href : undefined);
+  const url = siteUrl + route.path;
+  const personId = `${siteUrl}/#person`;
+  const sameAs = (profile.links ?? []).filter((l) => !['mail', 'whatsapp'].includes(l.platform)).map((l) => l.url);
+
+  const graph = [
+    {
+      '@type': 'Person',
+      '@id': personId,
+      name: profile.name,
+      url: `${siteUrl}/`,
+      image: abs(profile.photo),
+      jobTitle: seo.jobTitle || profile.headline || undefined,
+      description: profile.summary || undefined,
+      email: profile.email || undefined,
+      sameAs: sameAs.length ? sameAs : undefined,
+      knowsAbout: seo.knowsAbout?.length ? seo.knowsAbout : content.skills?.groups?.[0]?.skills,
+    },
+    { '@type': 'WebSite', '@id': `${siteUrl}/#website`, url: `${siteUrl}/`, name: profile.name, publisher: { '@id': personId } },
+  ];
+
+  if (route.path !== '/') {
+    const trail = [{ name: 'Home', path: '/' }];
+    if (route.project) trail.push({ name: 'Projects', path: model.projectsPath });
+    trail.push({ name: meta.label, path: route.path });
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: siteUrl + t.path })),
+    });
+  }
+  if (route.project) {
+    const p = route.project;
+    graph.push({
+      '@type': 'CreativeWork',
+      name: p.name,
+      url,
+      description: p.summary || p.description || undefined,
+      image: abs(p.image),
+      keywords: p.tech?.length ? p.tech.join(', ') : undefined,
+      sameAs: [p.liveUrl, p.githubUrl].filter(Boolean),
+      author: { '@id': personId },
+    });
+  }
+  const blocks = route.page?.blocks ?? [];
+  if (blocks.some((b) => b.type === 'about')) graph.push({ '@type': 'ProfilePage', url, mainEntity: { '@id': personId } });
+  const questions = blocks.filter((b) => b.type === 'faq').flatMap((b) => b.items ?? []).filter((q) => q.question && q.answer);
+  if (questions.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      url,
+      mainEntity: questions.map((q) => ({ '@type': 'Question', name: q.question, acceptedAnswer: { '@type': 'Answer', text: q.answer } })),
+    });
+  }
+  return { '@context': 'https://schema.org', '@graph': graph };
+}
+
+function headTags(content, model, route, options) {
+  const { siteUrl, preview } = options;
+  const seo = content.seo ?? {};
+  if (route.type === 'notFound') {
+    return `<title>Page not found | ${escapeHtml(content.profile?.name)}</title>\n<meta name="robots" content="noindex">`;
+  }
+
+  const info = pageMeta(content, route);
+  const item = route.project ?? route.page;
+  const url = item.canonical || siteUrl + route.path;
+  const meta = (attr, key, value) => (value ? `<meta ${attr}="${key}" content="${escapeHtml(value)}">` : '');
+  const shareTitle = item.shareTitle || info.title;
+  const shareDescription = item.shareDescription || info.description;
+  // The ID is checked here as well as on save, because it goes into a script.
+  const analytics = !preview && /^G-[A-Z0-9]+$/.test(seo.analyticsId ?? '') ? seo.analyticsId : null;
+
+  return [
+    `<title>${escapeHtml(info.title)}</title>`,
+    meta('name', 'description', info.description),
+    item.noindex ? '<meta name="robots" content="noindex">' : '',
+    `<link rel="canonical" href="${escapeHtml(url)}">`,
+    meta('name', 'google-site-verification', seo.googleVerification),
+    meta('property', 'og:type', 'website'),
+    meta('property', 'og:title', shareTitle),
+    meta('property', 'og:description', shareDescription),
+    meta('property', 'og:url', url),
+    meta('property', 'og:image', info.image && new URL(info.image, siteUrl).href),
+    meta('name', 'twitter:card', info.image ? 'summary_large_image' : 'summary'),
+    `<script type="application/ld+json">${scriptJson(structuredData(content, model, route, info, siteUrl))}</script>`,
+    analytics
+      ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${analytics}"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${analytics}')</script>`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function robotsTxt(seo, siteUrl) {
+  const lines = [seo.robotsTxt?.trim() || 'User-agent: *\nAllow: /'];
+  if (seo.blockAiTraining) {
+    // Training crawlers only; the ones that fetch pages to answer a search stay allowed.
+    lines.push(...['GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot'].map((bot) => `User-agent: ${bot}\nDisallow: /`));
+  }
+  lines.push(`Sitemap: ${siteUrl}/sitemap.xml`);
+  return `${lines.join('\n\n')}\n`;
+}
+
+// A plain-text summary of the site for AI tools (llmstxt.org).
+function llmsTxt(content, model, all, siteUrl) {
+  const { name = '', headline = '', summary = '' } = model.profile;
+  const lines = all
+    .filter((r) => !(r.project ?? r.page).noindex)
+    .map((r) => {
+      const info = pageMeta(content, r);
+      return `- [${info.label}](${siteUrl}${r.path}): ${info.description}`;
+    });
+  return [`# ${name}`, headline && `> ${headline}`, summary, '## Pages', lines.join('\n')].filter(Boolean).join('\n\n') + '\n';
+}
+
+// Static hosting can't send a 301, but search engines treat an instant
+// refresh with a canonical link the same way.
+const redirectPage = (to) =>
+  `<!doctype html>\n<html lang="en"><head><meta charset="UTF-8"><title>Moved</title><meta http-equiv="refresh" content="0; url=${escapeHtml(to)}"><link rel="canonical" href="${escapeHtml(to)}"></head><body><a href="${escapeHtml(to)}">This page has moved.</a></body></html>\n`;
+
+function renderHtml(content, model, route, options) {
+  const data = pageData(content, model, route, options);
+  const app = renderToString(
+    <StrictMode>
+      <App data={data} />
+    </StrictMode>
+  );
+  const json = scriptJson(data);
+  // Replacer functions: "$" in content must not be treated as a pattern.
+  return options.template
+    .replace('<!--head-->', () => headTags(content, model, route, options))
+    .replace('<!--app-->', () => app)
+    .replace('<!--data-->', () => `<script id="site-data" type="application/json">${json}</script>`);
+}
+
+const NOT_FOUND = { path: '/404.html', type: 'notFound' };
+
+// One URL, for preview and local development.
+export function renderRoute(content, path, options) {
+  const model = siteModel(content);
+  const wanted = path.endsWith('/') ? path : `${path}/`;
+  const route = routes(model).find((r) => r.path === wanted);
+  return { status: route ? 200 : 404, html: renderHtml(content, model, route ?? NOT_FOUND, options) };
+}
+
+export function routeData(content, path) {
+  const model = siteModel(content);
+  const wanted = path.endsWith('/') ? path : `${path}/`;
+  return pageData(content, model, routes(model).find((r) => r.path === wanted) ?? NOT_FOUND, {});
+}
+
+// Every file of the site except the built assets: { 'about/index.html': '...' }
+export function renderSite(content, options) {
+  const model = siteModel(content);
+  const all = routes(model);
+  const files = {};
+  for (const route of all) {
+    files[`${route.path.slice(1)}index.html`] = renderHtml(content, model, route, options);
+  }
+  files['404.html'] = renderHtml(content, model, NOT_FOUND, options);
+  files['sitemap.xml'] = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...all
+      .filter((r) => !(r.project ?? r.page).noindex && !(r.project ?? r.page).hideFromSitemap)
+      .map((r) => `  <url><loc>${escapeHtml(options.siteUrl + r.path)}</loc></url>`),
+    '</urlset>',
+    '',
+  ].join('\n');
+  files['robots.txt'] = robotsTxt(content.seo ?? {}, options.siteUrl);
+  files['llms.txt'] = llmsTxt(content, model, all, options.siteUrl);
+  for (const { from, to } of content.seo?.redirects ?? []) {
+    const file = `${from.slice(1)}index.html`;
+    // A real page at that address wins.
+    if (/^\/([a-z0-9-]+\/)+$/.test(from) && !files[file]) files[file] = redirectPage(to);
+  }
+  return files;
+}

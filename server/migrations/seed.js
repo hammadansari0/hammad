@@ -1,12 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import mysql from 'mysql2/promise';
+import { pool } from '../src/db.js';
+import { importContent, runMigrations } from './run.js';
+import { addLegalPages } from '../src/content/legal.js';
 import { config } from '../src/config.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const HOME_CONTENT = {
   greetingTyped: "Hello, I'm ",
@@ -198,30 +195,8 @@ const BUILTIN_SECTIONS = [
 ];
 
 async function run() {
-  const connection = await mysql.createConnection({
-    host: config.db.host,
-    port: config.db.port,
-    user: config.db.user,
-    password: config.db.password,
-    database: config.db.database,
-    multipleStatements: true,
-  });
-
-  console.log('Running schema (001_init.sql)...');
-  const schemaSql = fs.readFileSync(path.join(__dirname, '001_init.sql'), 'utf8');
-  await connection.query(schemaSql);
-
-  // Upgrade path for DBs created before draft/publish support existed.
-  // MariaDB 10.0+ / MySQL 8.0.29+ support ADD COLUMN IF NOT EXISTS.
-  await connection.query(
-    'ALTER TABLE section_content ADD COLUMN IF NOT EXISTS draft_content JSON NULL AFTER content'
-  );
-
-  console.log('Running schema (002_message_replies.sql)...');
-  await connection.query(fs.readFileSync(path.join(__dirname, '002_message_replies.sql'), 'utf8'));
-
-  console.log('Running schema (003_inbound_replies.sql)...');
-  await connection.query(fs.readFileSync(path.join(__dirname, '003_inbound_replies.sql'), 'utf8'));
+  const connection = pool;
+  await runMigrations(pool);
 
   const [existingSections] = await connection.query('SELECT COUNT(*) as count FROM sections');
   const sectionsAlreadySeeded = existingSections[0].count > 0;
@@ -245,8 +220,8 @@ async function run() {
 
     console.log('Seeding site_settings...');
     await connection.execute(
-      'INSERT INTO site_settings (id, content) VALUES (1, ?) ON DUPLICATE KEY UPDATE content = ?',
-      [JSON.stringify(SITE_SETTINGS_CONTENT), JSON.stringify(SITE_SETTINGS_CONTENT)]
+      'INSERT INTO site_settings (id, content) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET content = excluded.content',
+      [JSON.stringify(SITE_SETTINGS_CONTENT)]
     );
   }
 
@@ -272,7 +247,9 @@ async function run() {
     console.log('');
   }
 
-  await connection.end();
+  await importContent(pool);
+  await addLegalPages(pool, config.siteUrl);
+  await pool.end();
   console.log('Done.');
 }
 

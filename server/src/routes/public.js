@@ -2,6 +2,10 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { sendContactEmails } from '../email/sendContactEmails.js';
+import { loadContent } from '../content/store.js';
+import { loadRenderer } from '../content/publisher.js';
+import { config } from '../config.js';
+import { deliverWebsiteMessage } from '../mail/website.js';
 
 export const publicRouter = Router();
 
@@ -20,14 +24,42 @@ publicRouter.get('/sections', async (req, res) => {
     const [settingsRows] = await pool.query('SELECT content FROM site_settings WHERE id = 1');
 
     res.json({
-      siteSettings: settingsRows[0]?.content ?? null,
-      sections: sectionRows,
+      siteSettings: settingsRows[0] ? JSON.parse(settingsRows[0].content) : null,
+      sections: sectionRows.map((s) => ({ ...s, content: JSON.parse(s.content) })),
     });
   } catch (err) {
     console.error('GET /api/sections failed:', err);
     res.status(500).json({ error: 'Failed to load site content' });
   }
 });
+
+// Used only by `npm run dev` in web/, which has no pre-rendered page to read.
+publicRouter.get('/site', async (req, res) => {
+  try {
+    const { routeData } = await loadRenderer();
+    res.json(routeData(await loadContent(), String(req.query.path || '/')));
+  } catch (err) {
+    console.error('GET /api/site failed:', err);
+    res.status(500).json({ error: 'Failed to load site content' });
+  }
+});
+
+// Once the site is static files, its contact form posts here from the public
+// domain, which the browser only allows if we name that origin.
+function allowSiteOrigin(req, res, next) {
+  const origins = [config.siteUrl, config.siteUrl.replace('://', '://www.')];
+  const { origin } = req.headers;
+  res.vary('Origin');
+  if (origins.includes(origin)) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+}
+
+publicRouter.options('/contact', allowSiteOrigin);
 
 const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -37,7 +69,7 @@ const contactLimiter = rateLimit({
   message: { error: 'Too many messages sent. Please try again later.' },
 });
 
-publicRouter.post('/contact', contactLimiter, async (req, res) => {
+publicRouter.post('/contact', allowSiteOrigin, contactLimiter, async (req, res) => {
   const { name, email, message } = req.body ?? {};
 
   if (!name?.trim() || !email?.trim() || !message?.trim()) {
@@ -48,12 +80,16 @@ publicRouter.post('/contact', contactLimiter, async (req, res) => {
   }
 
   try {
-    await pool.execute(
+    const [saved] = await pool.execute(
       'INSERT INTO contact_messages (name, email, message, ip_address) VALUES (?, ?, ?, ?)',
       [name.trim(), email.trim(), message.trim(), req.ip]
     );
 
     res.status(201).json({ success: true });
+
+    deliverWebsiteMessage({ id: saved.insertId, name: name.trim(), email: email.trim(), message: message.trim() }).catch((err) =>
+      console.error('Filing the website message in the mailbox failed:', err.message)
+    );
 
     sendContactEmails({
       name: name.trim(),
