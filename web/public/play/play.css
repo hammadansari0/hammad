@@ -50,3 +50,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .box { display: flex; align-items: center; justify-content: center; margin: 0 -.3rem; font-size: 1.5rem; font-weight: 700; }
 .box.p0 { background: rgba(192, 132, 252, .28); color: var(--p0); }
 .box.p1 { background: rgba(244, 114, 182, .28); color: var(--p1); }
+
+.intro { color: var(--dim); }
+article { border-top: 1px solid var(--line); padding-top: 1rem; display: flex; flex-direction: column; gap: .6rem; color: var(--dim); font-size: .95rem; }
+article h2, article h3 { color: var(--text); }
+article h2 { margin-top: .75rem; }
+article h3 { font-size: .95rem; }
+article ul { padding-left: 1.2rem; }
+article a { color: var(--p0); }

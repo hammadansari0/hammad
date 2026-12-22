@@ -13,7 +13,8 @@
 
   let name = store.get('localStorage', 'play-name') || '';
   let seat = JSON.parse(store.get('sessionStorage', 'play-seat') || 'null'); // { code, token }
-  let invited = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  // The page moves ?room= out of the address before analytics can see it.
+  let invited = (window.playInvite || store.get('sessionStorage', 'play-invite') || '').toUpperCase();
   let state = null;
   let timer = null;
   let busy = false;
@@ -48,7 +49,7 @@
     state = null;
     invited = '';
     store.set('sessionStorage', 'play-seat', null);
-    history.replaceState(null, '', '/play/');
+    store.set('sessionStorage', 'play-invite', null);
     showError(message);
     show(name ? 'menu-screen' : 'name-screen');
   }
@@ -57,7 +58,7 @@
     seat = { code: joined.code, token: joined.token };
     state = null;
     store.set('sessionStorage', 'play-seat', JSON.stringify(seat));
-    history.replaceState(null, '', '/play/');
+    store.set('sessionStorage', 'play-invite', null);
     poll();
   }
 
@@ -202,6 +203,7 @@
     }
 
     const asked = rematch.includes(you);
+    $('tell').hidden = !over;
     $('rematch').hidden = !over || other.left;
     $('rematch').disabled = asked;
     $('rematch').textContent = asked ? `Waiting for ${other.name}…` : rematch.length ? `${other.name} wants a rematch. Play again` : 'Play again';
@@ -269,6 +271,12 @@
 
   $('rematch').addEventListener('click', () => act('rematch', {}));
 
+  $('tell').addEventListener('click', async () => {
+    const data = { title: 'Play with a friend', text: 'Free 2 player games, no sign-up', url: `${location.origin}/play/` };
+    if (navigator.share) await navigator.share(data).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(`${data.text} ${data.url}`)}`, '_blank', 'noopener');
+  });
+
   for (const button of document.querySelectorAll('[data-leave]')) {
     button.addEventListener('click', async () => {
       if (seat) await api(`/${seat.code}/leave`, {}).catch(() => {});
@@ -284,7 +292,6 @@
     $('name').value = name;
     // Opening an invite for another room leaves the old seat behind.
     if (seat && (!invited || invited === seat.code)) {
-      history.replaceState(null, '', '/play/');
       return poll();
     }
     seat = null;

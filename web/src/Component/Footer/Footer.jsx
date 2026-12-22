@@ -188,9 +188,6 @@ export default function Footer() {
             </span>{" "}
             All rights reserved.
           </p>
-          <a href="/play/" className="text-sm text-gray-500 hover:text-purple-500">
-            Play a game
-          </a>
           {footerLinks.map((item) => (
             <a key={item.path} href={href(item.path)} className="text-sm text-gray-500 hover:text-purple-500">
               {item.title}

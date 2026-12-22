@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import App from './App';
 import { readingMinutes } from './Component/Blog/format';
+import { PLAY_PAGES, playHtml } from './playPages';
 
 const pathOf = (page) => (page.slug ? `/${page.slug}/` : '/');
 
@@ -25,7 +26,7 @@ function siteModel(content) {
   return {
     pages,
     profile,
-    nav: listed.filter((p) => !p.inFooter).map((p) => ({ title: p.title, path: p.path })),
+    nav: [...listed.filter((p) => !p.inFooter).map((p) => ({ title: p.title, path: p.path })), { title: '🎮 Play', path: '/play/' }],
     footerLinks: listed.filter((p) => p.inFooter).map((p) => ({ title: p.title, path: p.path })),
     projectsPath: listing?.path ?? null,
     projects: listing ? (content.projects?.items ?? []) : [],
@@ -262,11 +263,22 @@ function renderHtml(content, model, route, options) {
 
 const NOT_FOUND = { path: '/404.html', type: 'notFound' };
 
+// A CMS page at the same address takes over from the built-in games page.
+const playPages = (model) => PLAY_PAGES.filter((p) => !model.pages.some((page) => page.path === p.path));
+
+function renderPlay(content, page, { siteUrl, preview }) {
+  const id = content.seo?.analyticsId ?? '';
+  const extra = !preview && /^(G|GTM)-[A-Z0-9]+$/.test(id) ? analyticsTags(id) : '';
+  return playHtml(page, { siteUrl, author: content.profile?.name ?? '', extra });
+}
+
 // One URL, for preview and local development.
 export function renderRoute(content, path, options) {
   const model = siteModel(content);
   const wanted = path.endsWith('/') ? path : `${path}/`;
   const route = routes(model).find((r) => r.path === wanted);
+  const play = !route && playPages(model).find((p) => p.path === wanted);
+  if (play) return { status: 200, html: renderPlay(content, play, options) };
   return { status: route ? 200 : 404, html: renderHtml(content, model, route ?? NOT_FOUND, options) };
 }
 
@@ -284,6 +296,7 @@ export function renderSite(content, options) {
   for (const route of all) {
     files[`${route.path.slice(1)}index.html`] = renderHtml(content, model, route, options);
   }
+  for (const page of playPages(model)) files[`${page.path.slice(1)}index.html`] = renderPlay(content, page, options);
   files['404.html'] = renderHtml(content, model, NOT_FOUND, options);
   files['sitemap.xml'] = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -291,11 +304,13 @@ export function renderSite(content, options) {
     ...all
       .filter((r) => !(r.post ?? r.project ?? r.page).noindex && !(r.post ?? r.project ?? r.page).hideFromSitemap)
       .map((r) => `  <url><loc>${escapeHtml(options.siteUrl + r.path)}</loc></url>`),
+    ...playPages(model).map((p) => `  <url><loc>${escapeHtml(options.siteUrl + p.path)}</loc></url>`),
     '</urlset>',
     '',
   ].join('\n');
   files['robots.txt'] = robotsTxt(content.seo ?? {}, options.siteUrl);
-  files['llms.txt'] = llmsTxt(content, model, all, options.siteUrl);
+  const games = playPages(model).map((p) => `- [${p.heading}](${options.siteUrl}${p.path}): ${p.description}`);
+  files['llms.txt'] = llmsTxt(content, model, all, options.siteUrl) + (games.length ? `\n## Games\n\n${games.join('\n')}\n` : '');
   for (const { from, to } of content.seo?.redirects ?? []) {
     const file = `${from.slice(1)}index.html`;
     // A real page at that address wins.

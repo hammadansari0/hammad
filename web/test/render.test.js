@@ -63,9 +63,21 @@ test('blog posts get their own page, card and article data', () => {
   assert.doesNotMatch(Object.values(out).join(''), /HIDDEN-POST/);
 });
 
+test('the games are linked from the site and have their own indexed pages', () => {
+  assert.match(files['index.html'], /href="\/play\/tic-tac-toe\/"/);
+  assert.match(files['about/index.html'], /href="\/play\/"/);
+  assert.match(files['sitemap.xml'], /\/play\/dots-and-boxes\//);
+  const page = files['play/tic-tac-toe/index.html'];
+  assert.equal(page.match(/<h1[\s>]/g)?.length, 1);
+  assert.match(page, /data-host="tictactoe"/);
+  assert.doesNotMatch(page, /data-host="dots"/);
+  assert.equal(renderRoute(content, '/play', options).status, 200);
+});
+
 test('each visible page and project becomes a file', () => {
   assert.deepEqual(Object.keys(files).sort(), [
-    '404.html', 'about/index.html', 'index.html', 'llms.txt', 'projects/index.html', 'projects/one/index.html', 'robots.txt', 'sitemap.xml',
+    '404.html', 'about/index.html', 'index.html', 'llms.txt', 'play/dots-and-boxes/index.html', 'play/index.html', 'play/tic-tac-toe/index.html',
+    'projects/index.html', 'projects/one/index.html', 'robots.txt', 'sitemap.xml',
   ]);
   assert.match(files['sitemap.xml'], /<loc>https:\/\/example\.test\/projects\/one\/<\/loc>/);
 });

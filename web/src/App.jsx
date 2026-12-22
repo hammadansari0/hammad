@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { motion } from "framer-motion";
 import Header from "./Component/Header/Header";
 import Footer from "./Component/Footer/Footer";
@@ -5,6 +6,7 @@ import { BLOCKS } from "./Component/blocks";
 import ProjectDetail from "./Component/ProjectDetail/ProjectDetail";
 import NotFound from "./Component/NotFound/NotFound";
 import BlogPost from "./Component/Blog/BlogPost";
+import PlayBanner from "./Component/PlayBanner";
 import { DarkModeProvider, useDarkMode } from "./context/DarkModeContext";
 import { SiteProvider } from "./context/SiteContext";
 
@@ -26,15 +28,25 @@ function Page({ data }) {
       )}
       <Header />
       <main>
-        {page.type === "notFound" && <NotFound />}
+        {page.type === "notFound" && (
+          <>
+            <NotFound />
+            <PlayBanner />
+          </>
+        )}
         {page.type === "project" && <ProjectDetail />}
-        {page.type === "post" && <BlogPost />}
+        {page.type === "post" && (
+          <>
+            <BlogPost />
+            <PlayBanner />
+          </>
+        )}
         {page.type === "page" &&
           page.blocks.map((block, i) => {
             const Block = BLOCKS[block.type];
             return (
+              <Fragment key={i}>
               <motion.div
-                key={i}
                 id={block.type}
                 variants={sectionVariants}
                 initial="hidden"
@@ -46,6 +58,9 @@ function Page({ data }) {
                 {/* The first block's heading is the page's only h1. */}
                 <Block block={block} first={i === 0} />
               </motion.div>
+              {/* On the home page, right under the opening section. */}
+              {i === 0 && page.path === "/" && <PlayBanner />}
+              </Fragment>
             );
           })}
       </main>

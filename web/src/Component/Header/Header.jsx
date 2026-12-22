@@ -140,7 +140,7 @@ export default function Header() {
         <nav
           className="
             hidden
-            md:flex
+            lg:flex
             items-center
             gap-2
 
@@ -237,7 +237,7 @@ export default function Header() {
           <div
             className="
               hidden
-              md:flex
+              lg:flex
               gap-2
             "
           >
@@ -304,7 +304,7 @@ export default function Header() {
             aria-label="Menu"
 
             className="
-              md:hidden
+              lg:hidden
 
               w-10
               h-10
@@ -365,7 +365,7 @@ export default function Header() {
             }}
 
             className={`
-              md:hidden
+              lg:hidden
 
               px-6
               pb-6
