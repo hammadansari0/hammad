@@ -4,6 +4,7 @@ import api from '../api/client'
 import { useBreadcrumbs } from '../context/BreadcrumbContext'
 import { useSessionState } from '../utils/usePersistentState'
 import DocEditor from './DocEditor'
+import SeoDashboard from './SeoDashboard'
 
 function Health() {
   const [report, setReport] = useState(null)
@@ -44,7 +45,7 @@ function Health() {
 }
 
 export default function SeoPanel() {
-  const [view, setView] = useSessionState('cms:seo:view', 'health')
+  const [view, setView] = useSessionState('cms:seo:tab', 'dashboard')
   const { setCrumbs } = useBreadcrumbs()
 
   useEffect(() => {
@@ -54,13 +55,15 @@ export default function SeoPanel() {
   return (
     <div className="space-y-5">
       <div className="flex gap-2">
-        {[['health', 'Health check'], ['settings', 'Settings and redirects']].map(([key, label]) => (
+        {[['dashboard', 'Dashboard'], ['health', 'Health check'], ['settings', 'Settings and redirects']].map(([key, label]) => (
           <button key={key} onClick={() => setView(key)} className={`px-4 py-1.5 rounded-full text-sm ${view === key ? 'bg-purple-500 text-white' : 'bg-black/5 dark:bg-white/5'}`}>
             {label}
           </button>
         ))}
       </div>
-      {view === 'health' ? <Health /> : <DocEditor docKey="seo" />}
+      {view === 'dashboard' && <SeoDashboard onHealth={() => setView('health')} />}
+      {view === 'health' && <Health />}
+      {view === 'settings' && <DocEditor docKey="seo" />}
     </div>
   )
 }

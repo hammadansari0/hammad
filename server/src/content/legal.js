@@ -18,7 +18,7 @@ The hosting provider keeps ordinary server logs, such as IP address, browser and
 
 Portfolio SEO is a private tool used only by ${name}. It is not offered to the public. With ${name}'s permission it accesses ${name}'s own Google Search Console data (search performance, indexing and sitemaps) and Google Analytics data (reports and property settings).
 
-The data is used only to understand and improve this website. ${name} analyses it with the help of an AI assistant (Claude, by Anthropic), which receives the data it is asked to look at. The sign-in token is stored on ${name}'s own computer. Google user data is not sold, used for advertising or shared with anyone else.
+The data is used only to understand and improve this website. ${name} analyses it with the help of an AI assistant (Claude, by Anthropic), which receives the data it is asked to look at. The sign-in token is stored on ${name}'s own computer. The website's server holds a separate read-only key, so the same figures can be shown in the site's private admin area. Google user data is not sold, used for advertising or shared with anyone else.
 
 The tool's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy
 
