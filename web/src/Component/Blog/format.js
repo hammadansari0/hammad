@@ -6,3 +6,14 @@ export const longDate = (iso) => {
   const [year, month, day] = String(iso ?? '').split('-').map(Number);
   return year && month && day ? `${day} ${MONTHS[month - 1]} ${year}` : '';
 };
+
+const month = (value) => {
+  const [year, m] = String(value ?? '').split('-').map(Number);
+  return m ? `${MONTHS[m - 1].slice(0, 3)} ${year}` : String(value ?? '');
+};
+// "Apr 2025 – May 2025". Entries without a start date show what was typed instead.
+export const period = ({ start, end, current, duration }) => {
+  if (!start) return duration || (current ? 'Present' : '');
+  const to = current ? 'Present' : month(end);
+  return to ? `${month(start)} – ${to}` : month(start);
+};

@@ -1,3 +1,4 @@
+import { period } from "../Blog/format";
 import { motion } from "framer-motion";
 import { Briefcase } from "lucide-react";
 import { useDarkMode } from "../../context/DarkModeContext";
@@ -156,32 +157,34 @@ export default function Experience({ block, first }) {
                     </p>
 
                     {/* Glass Badge */}
-                    <span
-                      className={`
-                      inline-flex
-                      items-center
-
-                      px-4
-                      py-2
-
-                      rounded-full
-
-                      text-sm
-
-                      backdrop-blur-xl
-
-                      ${isDarkMode
-                          ? "bg-white/10 border border-white/15 text-gray-300"
-                          : "bg-white/40 border border-white/40 text-gray-700"
-                        }
-
-                      shadow-md
-
-                      mb-4
-                    `}
-                    >
-                      {exp.duration}
-                    </span>
+                    {period(exp) && (
+                      <span
+                        className={`
+                        inline-flex
+                        items-center
+  
+                        px-4
+                        py-2
+  
+                        rounded-full
+  
+                        text-sm
+  
+                        backdrop-blur-xl
+  
+                        ${isDarkMode
+                            ? "bg-white/10 border border-white/15 text-gray-300"
+                            : "bg-white/40 border border-white/40 text-gray-700"
+                          }
+  
+                        shadow-md
+  
+                        mb-4
+                      `}
+                      >
+                        {period(exp)}
+                      </span>
+                    )}
 
                     {/* Details */}
                     <ul

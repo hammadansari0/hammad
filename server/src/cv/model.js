@@ -19,8 +19,9 @@ export function dates({ start, end, current, duration }) {
   return to ? `${point(start)} – ${to}` : point(start);
 }
 
-// Newest first. Entries without a readable start date keep their order, last.
-const newestFirst = (items) => [...items].sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
+// Current roles first, then newest first. Entries without a readable start date
+// keep their order, last.
+const newestFirst = (items) => [...items].sort((a, b) => Boolean(b.current) - Boolean(a.current) || String(b.start || '').localeCompare(String(a.start || '')));
 
 const bare = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 

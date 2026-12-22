@@ -1,3 +1,4 @@
+import { period } from "../Blog/format";
 import { motion } from 'framer-motion';
 import { GraduationCap } from 'lucide-react';
 import { useDarkMode } from '../../context/DarkModeContext';
@@ -140,32 +141,34 @@ export default function Education({ block, first }) {
                     </p>
 
                     {/* Duration */}
-                    <span
-                      className={`
-                      inline-flex
-                      items-center
-
-                      px-4
-                      py-2
-
-                      rounded-full
-
-                      text-sm
-
-                      backdrop-blur-xl
-
-                      ${isDarkMode
-                          ? "bg-white/10 border border-white/15 text-gray-300"
-                          : "bg-white/40 border border-white/40 text-gray-700"
-                        }
-
-                      shadow-md
-
-                      mb-4
-                    `}
-                    >
-                      {edu.duration}
-                    </span>
+                    {period(edu) && (
+                      <span
+                        className={`
+                        inline-flex
+                        items-center
+  
+                        px-4
+                        py-2
+  
+                        rounded-full
+  
+                        text-sm
+  
+                        backdrop-blur-xl
+  
+                        ${isDarkMode
+                            ? "bg-white/10 border border-white/15 text-gray-300"
+                            : "bg-white/40 border border-white/40 text-gray-700"
+                          }
+  
+                        shadow-md
+  
+                        mb-4
+                      `}
+                      >
+                        {period(edu)}
+                      </span>
+                    )}
 
                     <p className={`text-sm mb-2 ${gpaText}`}>
                       {edu.grade}

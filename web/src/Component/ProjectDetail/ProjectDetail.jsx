@@ -1,9 +1,9 @@
 import { ExternalLink, FolderGit2 } from "lucide-react";
 import { useSite } from "../../context/SiteContext";
+import Body from "../Body";
 
 export default function ProjectDetail() {
   const { project, projectsPath, href } = useSite();
-  const paragraphs = (project.description || project.summary || "").split(/\n+/).filter(Boolean);
 
   return (
     <article className="max-w-3xl mx-auto px-4 sm:px-6 pt-32 pb-20">
@@ -14,9 +14,9 @@ export default function ProjectDetail() {
         <img src={project.image} alt={project.name} className="w-full rounded-3xl mb-8 border border-white/10" />
       )}
 
-      {paragraphs.map((text, i) => (
-        <p key={i} className="leading-8 mb-4">{text}</p>
-      ))}
+      <div className="space-y-4 leading-8 break-words">
+        <Body text={project.description || project.summary} />
+      </div>
 
       {project.tech?.length > 0 && (
         <ul className="flex flex-wrap gap-2 my-6">
