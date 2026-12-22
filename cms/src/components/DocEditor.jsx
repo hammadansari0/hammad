@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react'
 import api from '../api/client'
 import FieldForm from './FieldForm'
 import { DOCS } from '../content/fields'
+import ShareLinkedIn from './ShareLinkedIn'
 
 export default function DocEditor({ docKey }) {
   const [doc, setDoc] = useState(null) // { data, hasDraft }
@@ -51,6 +52,8 @@ export default function DocEditor({ docKey }) {
         run(() => api.put(`/content/${docKey}`, { data: doc.data }))
       }}
     >
+      {docKey === 'blog' && <ShareLinkedIn posts={doc.data.items} unpublished={dirty || doc.hasDraft} />}
+
       <FieldForm
         fields={DOCS[docKey].fields}
         value={doc.data}
