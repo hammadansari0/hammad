@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { pool } from '../src/db.js';
 import { importContent, runMigrations } from './run.js';
 import { addLegalPages } from '../src/content/legal.js';
+import { addBlog } from '../src/content/blog.js';
 import { config } from '../src/config.js';
 
 const HOME_CONTENT = {
@@ -249,6 +250,7 @@ async function run() {
 
   await importContent(pool);
   await addLegalPages(pool, config.siteUrl);
+  await addBlog(pool);
   await pool.end();
   console.log('Done.');
 }

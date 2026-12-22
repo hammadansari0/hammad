@@ -35,6 +35,7 @@ export const BLOCK_FIELDS = [
       ['contact', 'Contact form'],
       ['faq', 'Questions and answers'],
       ['text', 'Text and image'],
+      ['blog', 'Blog posts'],
     ],
   },
   flag('hidden', 'Hide this block'),
@@ -116,6 +117,22 @@ export const DOCS = {
         flag('featured', 'Featured on the home page'),
         ...SEO_FIELDS,
       ], 'Add project'),
+    ],
+  },
+  blog: {
+    title: 'Blog',
+    fields: [
+      list('items', 'Posts', [
+        text('title', 'Title'),
+        text('slug', 'Page address (/blog/...)', { placeholder: 'made from the title' }),
+        text('date', 'Date', { placeholder: 'YYYY-MM-DD' }),
+        area('summary', 'Short summary (cards and search results)'),
+        area('body', 'Article. Blank line between paragraphs, "## " for a heading, "- " for a list, [words](https://…) for a link'),
+        lines('tags', 'Topics, one per line'),
+        image('image', 'Image'),
+        flag('hidden', 'Hide this post'),
+        ...SEO_FIELDS,
+      ], 'Add post'),
     ],
   },
   skills: {

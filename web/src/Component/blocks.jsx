@@ -7,6 +7,7 @@ import Projects from "./Projects/Projects";
 import Contact from "./Contact/Contact";
 import CustomSection from "./CustomSection/CustomSection";
 import Faq from "./Faq/Faq";
+import Blog from "./Blog/Blog";
 
 export const BLOCKS = {
   hero: Home,
@@ -18,4 +19,5 @@ export const BLOCKS = {
   contact: Contact,
   faq: Faq,
   text: CustomSection,
+  blog: Blog,
 };

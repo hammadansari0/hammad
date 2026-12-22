@@ -4,6 +4,7 @@ import Footer from "./Component/Footer/Footer";
 import { BLOCKS } from "./Component/blocks";
 import ProjectDetail from "./Component/ProjectDetail/ProjectDetail";
 import NotFound from "./Component/NotFound/NotFound";
+import BlogPost from "./Component/Blog/BlogPost";
 import { DarkModeProvider, useDarkMode } from "./context/DarkModeContext";
 import { SiteProvider } from "./context/SiteContext";
 
@@ -27,6 +28,7 @@ function Page({ data }) {
       <main>
         {page.type === "notFound" && <NotFound />}
         {page.type === "project" && <ProjectDetail />}
+        {page.type === "post" && <BlogPost />}
         {page.type === "page" &&
           page.blocks.map((block, i) => {
             const Block = BLOCKS[block.type];

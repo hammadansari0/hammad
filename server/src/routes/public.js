@@ -6,6 +6,7 @@ import { loadContent } from '../content/store.js';
 import { loadRenderer } from '../content/publisher.js';
 import { config } from '../config.js';
 import { notify } from '../mail/push.js';
+import { likeLimiter, listLikes, setLike } from './likes.js';
 
 export const publicRouter = Router();
 
@@ -60,6 +61,9 @@ function allowSiteOrigin(req, res, next) {
 }
 
 publicRouter.options('/contact', allowSiteOrigin);
+publicRouter.options('/likes/:slug', allowSiteOrigin);
+publicRouter.get('/likes', allowSiteOrigin, listLikes);
+publicRouter.post('/likes/:slug', allowSiteOrigin, likeLimiter, setLike);
 
 const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

@@ -47,6 +47,22 @@ test('a Tag Manager ID loads gtm.js on published pages only', () => {
   assert.doesNotMatch(renderRoute(custom, '/', { ...options, preview: true }).html, /googletagmanager/);
 });
 
+test('blog posts get their own page, card and article data', () => {
+  const custom = { ...content, pages: { items: [...content.pages.items, { title: 'Blog', slug: 'blog', visible: true, blocks: [{ type: 'blog', heading: 'Blog' }] }] } };
+  custom.blog = { items: [
+    { slug: 'hello', title: 'Hello', date: '2026-12-22', summary: 'Sum', body: 'BODY-TEXT [docs](https://example.com/d)\n\n- one\n- two', tags: [] },
+    { slug: 'secret', title: 'HIDDEN-POST', hidden: true, body: 'x', tags: [] },
+  ] };
+  const out = renderSite(custom, options);
+  assert.match(out['blog/index.html'], /href="\/blog\/hello\/"/);
+  assert.doesNotMatch(out['blog/index.html'], /BODY-TEXT/);
+  assert.match(out['blog/hello/index.html'], /<a href="https:\/\/example\.com\/d"[^>]*>docs<\/a>/);
+  assert.match(out['blog/hello/index.html'], /<li>one<\/li>/);
+  assert.match(out['blog/hello/index.html'], /"@type":"BlogPosting"/);
+  assert.match(out['sitemap.xml'], /\/blog\/hello\//);
+  assert.doesNotMatch(Object.values(out).join(''), /HIDDEN-POST/);
+});
+
 test('each visible page and project becomes a file', () => {
   assert.deepEqual(Object.keys(files).sort(), [
     '404.html', 'about/index.html', 'index.html', 'llms.txt', 'projects/index.html', 'projects/one/index.html', 'robots.txt', 'sitemap.xml',

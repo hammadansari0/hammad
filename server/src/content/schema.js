@@ -27,6 +27,9 @@ export const SCHEMAS = {
   projects: {
     items: list({ ...SEO_FIELDS, id: str, slug: str, name: str, summary: str, description: str, tech: list(str), image: str, liveUrl: str, githubUrl: str, featured: bool }),
   },
+  blog: {
+    items: list({ ...SEO_FIELDS, id: str, slug: str, title: str, date: str, summary: str, body: str, image: str, tags: list(str), hidden: bool }),
+  },
   skills: { groups: list({ label: str, skills: list(str) }) },
   certifications: { items: list({ name: str, issuer: str, date: str, url: str }) },
   pages: {
@@ -43,7 +46,7 @@ export const SCHEMAS = {
 };
 
 export const DOC_KEYS = Object.keys(SCHEMAS);
-export const BLOCK_TYPES = ['hero', 'about', 'experience', 'education', 'certifications', 'projects', 'contact', 'faq', 'text'];
+export const BLOCK_TYPES = ['hero', 'about', 'experience', 'education', 'certifications', 'projects', 'contact', 'faq', 'text', 'blog'];
 // Folders the published site or the host already use.
 const RESERVED_SLUGS = ['api', 'assets', 'site-assets', 'uploads', 'projects-assets', 'cgi-bin', '404'];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -119,6 +122,15 @@ export function normalize(key, data) {
     for (const project of doc.items) {
       if (!project.name.trim()) throw new ContentError('Every project needs a name.');
       project.slug = uniqueSlug(slugify(project.slug || project.name) || 'project', taken);
+    }
+    assignIds(doc.items);
+  }
+  if (key === 'blog') {
+    const taken = new Set();
+    for (const post of doc.items) {
+      if (!post.title.trim()) throw new ContentError('Every post needs a title.');
+      post.slug = uniqueSlug(slugify(post.slug || post.title) || 'post', taken);
+      if (post.date && !/^\d{4}-\d{2}-\d{2}$/.test(post.date)) throw new ContentError(`"${post.title}": write the date as YYYY-MM-DD.`);
     }
     assignIds(doc.items);
   }

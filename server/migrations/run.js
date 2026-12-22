@@ -10,6 +10,7 @@ import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 import { importSections } from '../src/content/convert.js';
 import { addLegalPages } from '../src/content/legal.js';
+import { addBlog } from '../src/content/blog.js';
 import { copyFromMysql } from './fromMysql.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +61,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (config.mysql) await copyFromMysql(pool, config.mysql);
     if (await importContent(pool)) console.log('Copied the old sections into the new content model.');
     if (await addLegalPages(pool, config.siteUrl)) console.log('Added the Privacy Policy and Terms of Service pages.');
+    if (await addBlog(pool)) console.log('Added the Blog page and its first posts.');
   } finally {
     await pool.end();
   }

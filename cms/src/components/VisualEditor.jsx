@@ -1,7 +1,7 @@
 // The Pages screen. The server renders the unsaved content with the real site
 // templates; this component makes that copy clickable.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, Briefcase, Copy, Eye, EyeOff, FileText, FolderOpen, GraduationCap, HelpCircle, Image, Loader2, Monitor, Plus, Rocket, Send, Smartphone, Trash2, User, Award } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Briefcase, Copy, Eye, EyeOff, FileText, FolderOpen, GraduationCap, HelpCircle, Image, Loader2, Monitor, Newspaper, Plus, Rocket, Send, Smartphone, Trash2, User, Award } from 'lucide-react'
 import api from '../api/client'
 import FieldForm from './FieldForm'
 import { BLOCK_FIELDS, DOCS } from '../content/fields'
@@ -15,6 +15,7 @@ const SOURCES = {
   education: ['education'],
   certifications: ['certifications'],
   projects: ['projects'],
+  blog: ['blog'],
 }
 const BLOCK_TYPES = BLOCK_FIELDS[0].options
 const typeName = (type) => BLOCK_TYPES.find(([v]) => v === type)?.[1] ?? type
@@ -28,6 +29,7 @@ const TYPE_INFO = {
   contact: [Send, 'A form visitors can write to you with'],
   faq: [HelpCircle, 'Good for search and AI answers'],
   text: [Image, 'Your own words, with a picture'],
+  blog: [Newspaper, 'Cards for your articles'],
 }
 const PAGE_FIELDS = DOCS.pages.fields[0].fields.filter((f) => f.type !== 'list')
 const BASIC_KEYS = ['title', 'slug', 'visible', 'inFooter', 'unlisted']
