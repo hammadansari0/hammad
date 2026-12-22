@@ -168,6 +168,15 @@ export function createMailRouter({
     // The message has gone; a failure from here on must not read as "not sent".
     let warning = null;
     try {
+      if (req.body.contactId) {
+        await store.recordContactReply(Number(req.body.contactId), {
+          to: options.to.map((r) => r.address).join(', '),
+          subject: options.subject,
+          body: String(req.body.body ?? ''),
+          attachments: options.attachments.map((a) => ({ filename: a.filename })),
+          messageId: options.messageId,
+        });
+      }
       const { raw } = await build(options, { keepBcc: true });
       await withMailbox(async (client) => {
         await client.append(await ensureFolder(client, 'sent'), raw, ['\\Seen'], options.date);

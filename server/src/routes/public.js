@@ -5,7 +5,7 @@ import { sendContactEmails } from '../email/sendContactEmails.js';
 import { loadContent } from '../content/store.js';
 import { loadRenderer } from '../content/publisher.js';
 import { config } from '../config.js';
-import { deliverWebsiteMessage } from '../mail/website.js';
+import { notify } from '../mail/push.js';
 
 export const publicRouter = Router();
 
@@ -80,15 +80,15 @@ publicRouter.post('/contact', allowSiteOrigin, contactLimiter, async (req, res) 
   }
 
   try {
-    const [saved] = await pool.execute(
+    await pool.execute(
       'INSERT INTO contact_messages (name, email, message, ip_address) VALUES (?, ?, ?, ?)',
       [name.trim(), email.trim(), message.trim(), req.ip]
     );
 
     res.status(201).json({ success: true });
 
-    deliverWebsiteMessage({ id: saved.insertId, name: name.trim(), email: email.trim(), message: message.trim() }).catch((err) =>
-      console.error('Filing the website message in the mailbox failed:', err.message)
+    notify([{ fromName: name.trim(), fromEmail: email.trim(), subject: 'New contact form message' }]).catch((err) =>
+      console.error('Contact notification failed:', err.message)
     );
 
     sendContactEmails({

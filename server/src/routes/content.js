@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as store from '../content/store.js';
-import { ContentError, DOC_KEYS } from '../content/schema.js';
+import { ContentError, DOC_KEYS, normalize } from '../content/schema.js';
 import { loadRenderer, publishSite } from '../content/publisher.js';
 import { redirectsAfterMove } from '../content/redirects.js';
 import { analyze } from '../content/health.js';
@@ -42,6 +42,29 @@ contentRouter.post('/content/:key/discard', knownKey, async (req, res) => {
     res.json((await store.listDocs())[req.params.key]);
   } catch (err) {
     fail(res, err, 'Failed to discard the draft.');
+  }
+});
+
+// One page drawn from content that isn't saved yet, for the visual editor.
+contentRouter.post('/preview-draft', async (req, res) => {
+  try {
+    const content = await store.loadContent({ drafts: true });
+    for (const [key, data] of Object.entries(req.body?.docs ?? {})) {
+      if (DOC_KEYS.includes(key)) content[key] = normalize(key, data);
+    }
+    const page = content.pages?.items?.[req.body?.pageIndex];
+    if (!page) return res.status(404).json({ error: 'No such page.' });
+    page.visible = true; // an unpublished page still has to be editable
+    const { renderRoute, template } = await loadRenderer();
+    const { html } = renderRoute(content, page.slug ? `/${page.slug}/` : '/', {
+      template,
+      siteUrl: config.siteUrl,
+      base: '/api/cms/preview',
+      preview: true,
+    });
+    res.json({ html });
+  } catch (err) {
+    fail(res, err, 'The page could not be drawn.');
   }
 });
 

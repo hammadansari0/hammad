@@ -97,7 +97,8 @@ export default function CvPanel() {
     )
 
   return (
-    <div className="space-y-5 max-w-2xl">
+    <div className="grid gap-6 xl:grid-cols-2 items-start">
+      <div className="space-y-5 min-w-0">
       <div className="flex flex-wrap gap-2">
         {versions.map((v) => (
           <button key={v.id} onClick={() => { setDraft(v); setDirty(false) }} className={`px-4 py-1.5 rounded-full text-sm ${v.id === draft.id ? 'bg-purple-500 text-white' : 'bg-black/5 dark:bg-white/5'}`}>
@@ -152,8 +153,10 @@ export default function CvPanel() {
         <p className="text-sm">Not in your CV: {check.missing.join(', ')}. Add only what is true of you.</p>
       )}
 
+      </div>
+
       {check && (
-        <div>
+        <div className="min-w-0">
           <p className={`text-sm mb-2 ${check.pages > 2 ? 'text-amber-500' : 'text-gray-500'}`}>
             {check.pages} page{check.pages === 1 ? '' : 's'}{check.pages > 2 ? '. Aim for one or two.' : ''}
           </p>

@@ -8,7 +8,7 @@ This policy covers ${site}, run by ${name}, and the private tool "Portfolio SEO"
 
 ## When you use the contact form
 
-The form collects your name, your email address and your message. Your IP address is recorded with it to limit spam. The message is stored on the website's server and in the site's mailbox, a copy is sent to ${name}'s personal email account, and you receive a confirmation email. It is used only to reply to you. It is not sold, shared for advertising or added to a mailing list.
+The form collects your name, your email address and your message. Your IP address is recorded with it to limit spam. The message is stored on the website's server, a copy is sent to ${name}'s personal email account, and you receive a confirmation email. It is used only to reply to you. It is not sold, shared for advertising or added to a mailing list.
 
 ## When you browse the site
 

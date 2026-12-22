@@ -20,7 +20,7 @@ function Health() {
   if (!report) return <Loader2 size={24} className="animate-spin text-purple-400 mx-auto" />
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <p className="text-xs text-gray-500">Checks your saved drafts. Each card shows roughly how the page looks in search results.</p>
       {report.site.map((issue) => (
         <p key={issue} className="text-sm rounded-xl px-4 py-3 bg-amber-500/10 border border-amber-500/30">{issue}</p>

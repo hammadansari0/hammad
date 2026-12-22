@@ -56,7 +56,7 @@ function Editor({ note, onSaved, onDeleted, onClose }) {
   const chip = (active) => `inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs ${active ? 'bg-purple-500 text-white' : 'bg-black/5 dark:bg-white/10'}`
 
   return (
-    <div className="space-y-3 max-w-2xl">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={async () => { await flush(); onClose() }} className={chip(false)}>← All notes</button>
         <button onClick={() => change({ pinned: !draft.pinned }, true)} className={chip(draft.pinned)}><Pin size={12} /> Pin</button>
@@ -130,7 +130,7 @@ export default function NotesPanel() {
     .sort((a, b) => b.pinned - a.pinned)
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
         {Object.entries(VIEWS).map(([key, label]) => (
           <button key={key} onClick={() => setView(key)} className={`px-4 py-1.5 rounded-full text-sm ${view === key ? 'bg-purple-500 text-white' : 'bg-black/5 dark:bg-white/5'}`}>{label}</button>

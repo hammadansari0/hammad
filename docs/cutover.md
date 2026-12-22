@@ -57,9 +57,8 @@ does the same in webmail.
    poller keeps working.
 2. Open **Mail** and press **Refresh**. A large mailbox arrives 200 messages per
    folder at a time, oldest first, so it takes several runs to catch up.
-3. Once, to bring over old website messages and mail sent from the old CMS:
-   `npm run import-mail-history`. It adds them to your real Inbox and Sent
-   folders, and is safe to run again.
+3. Once, to bring over mail sent from the old CMS:
+   `npm run import-mail-history`. It adds them to your real Sent folder, and is safe to run again.
 4. Send yourself a test message, reply to it, delete it, and compare with webmail.
 
 ## D. Remove the MySQL database (last, and permanent)

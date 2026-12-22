@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LayoutList, FileText, Search, FileDown, StickyNote, Mail, Settings, LogOut, Menu, X, Sun, Moon, Eye } from 'lucide-react'
+import { LayoutList, FileText, Search, FileDown, StickyNote, Mail, Inbox, Settings, LogOut, Menu, X, Sun, Moon, Eye } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { BreadcrumbProvider } from '../context/BreadcrumbContext'
@@ -12,6 +12,7 @@ import NotesPanel from '../components/NotesPanel'
 import QuickNote from '../components/QuickNote'
 import PublishButton from '../components/PublishButton'
 import MailPanel from '../components/MailPanel'
+import ContactPanel from '../components/ContactPanel'
 import SettingsPanel from '../components/SettingsPanel'
 import PreviewPanel from '../components/PreviewPanel'
 import BreadcrumbBar from '../components/BreadcrumbBar'
@@ -22,6 +23,7 @@ const TABS = [
   { key: 'seo', label: 'SEO', icon: Search },
   { key: 'cv', label: 'CV', icon: FileDown },
   { key: 'notes', label: 'Notes', icon: StickyNote },
+  { key: 'contact', label: 'Contact Form', icon: Inbox },
   { key: 'messages', label: 'Mail', icon: Mail },
   { key: 'settings', label: 'Settings', icon: Settings },
 ]
@@ -115,13 +117,14 @@ export default function Dashboard() {
       <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
         <BreadcrumbProvider>
           <BreadcrumbBar />
-          <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 md:p-10 max-w-5xl">
+          <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 md:p-10">
             {/* A tab remembered from the old CMS falls back to Content. */}
             {(tab === 'content' || tab === 'sections') && <ContentPanel />}
             {tab === 'pages' && <PagesPanel />}
             {tab === 'seo' && <SeoPanel />}
             {tab === 'cv' && <CvPanel />}
             {tab === 'notes' && <NotesPanel />}
+            {tab === 'contact' && <ContactPanel />}
             {tab === 'messages' && <MailPanel />}
             {tab === 'settings' && <SettingsPanel />}
           </div>

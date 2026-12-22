@@ -55,7 +55,7 @@ function MailSettings({ settings, onSaved, onClose }) {
     }
   }
   return (
-    <div className="space-y-3 max-w-2xl">
+    <div className="space-y-3">
       <button onClick={onClose} className={pill}>← Back to mail</button>
       <label className="block text-sm">Signature
         <textarea rows={3} className={textareaClass} value={draft.signature} onChange={(e) => setDraft((d) => ({ ...d, signature: e.target.value }))} />
@@ -197,7 +197,7 @@ export default function MailPanel() {
     const last = messages[messages.length - 1]
     const ids = messages.map((m) => m.id)
     return (
-      <div className="space-y-3 max-w-3xl">
+      <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <button className={pill} onClick={() => { setOpenId(null); load().catch(fail) }}>← {FOLDERS[folder]}</button>
           {actions(ids)}
@@ -208,7 +208,7 @@ export default function MailPanel() {
           <article key={m.id} className="rounded-2xl border border-black/10 dark:border-white/10 p-4 space-y-2">
             <div className="flex flex-wrap justify-between gap-2 text-sm">
               <div className="min-w-0">
-                <p className="font-medium break-all">{m.fromName} &lt;{m.fromEmail}&gt; {m.isWebsite && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-500">Website</span>}</p>
+                <p className="font-medium break-all">{m.fromName} &lt;{m.fromEmail}&gt;</p>
                 <p className="text-xs text-gray-500 break-all">to {list(m.to)}{m.cc.length > 0 && `, cc ${list(m.cc)}`}</p>
               </div>
               <span className="text-xs text-gray-500">{when(m.sentAt)}</span>
@@ -236,7 +236,7 @@ export default function MailPanel() {
   const selectedIds = (threads ?? []).filter((t) => selected.includes(t.id)).flatMap((t) => t.ids)
 
   return (
-    <div className="space-y-3 max-w-3xl">
+    <div className="space-y-3">
       {info && !info.configured && <p className="text-sm text-amber-500">The mailbox isn’t configured on this server, so no mail can be fetched or sent.</p>}
       <div className="flex flex-wrap items-center gap-2">
         {Object.entries(FOLDERS).map(([key, label]) => (
@@ -265,7 +265,7 @@ export default function MailPanel() {
             <p className="flex items-center gap-2 text-sm">
               <span className={`truncate ${t.seen ? '' : 'font-semibold'}`}>{['sent', 'drafts'].includes(folder) ? `To: ${list(t.to)}` : t.fromName || t.fromEmail}</span>
               {t.ids.length > 1 && <span className="text-xs text-gray-500">{t.ids.length}</span>}
-              {t.isWebsite && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-500">Website</span>}
+             
               {t.attachmentCount > 0 && <Paperclip size={12} />}
               <span className="ml-auto text-xs text-gray-500 shrink-0">{new Date(t.sentAt).toLocaleDateString()}</span>
             </p>

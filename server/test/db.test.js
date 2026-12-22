@@ -14,6 +14,7 @@ const { notesRouter } = await import('../src/routes/notes.js');
 const { cvRouter } = await import('../src/routes/cv.js');
 const { cmsRouter } = await import('../src/routes/sections.js');
 const { publicRouter } = await import('../src/routes/public.js');
+const { contactRouter } = await import('../src/routes/contact.js');
 
 const { addLegalPages } = await import('../src/content/legal.js');
 await runMigrations(pool);
@@ -107,6 +108,18 @@ test('the mail sync lock admits one run at a time', async () => {
     );
   assert.equal((await claim())[0].affectedRows, 1);
   assert.equal((await claim())[0].affectedRows, 0);
+});
+
+test('contact-form entries and their replies', async (t) => {
+  await pool.execute("INSERT INTO contact_messages (name, email, message) VALUES ('Mail only', 'm@x.com', 'not from the form')");
+  await store.recordContactReply(5, { to: 'v@x.com', subject: 'Re', body: 'thanks', attachments: [], messageId: '<r@x>' });
+  const server = express().use('/contact', contactRouter).listen(0);
+  t.after(() => server.close());
+  const get = async (url) => (await fetch(`http://127.0.0.1:${server.address().port}/contact${url}`)).json();
+  const list = await get('/');
+  assert.deepEqual(list.map((e) => [e.id, e.replies, e.isRead]), [[5, 1, false]]);
+  assert.deepEqual((await get('/5')).replies.map((r) => [r.direction, r.body]), [['outbound', 'thanks']]);
+  assert.equal((await get('/'))[0].isRead, true);
 });
 
 test('notes, CV, settings and legacy sections over HTTP', async (t) => {

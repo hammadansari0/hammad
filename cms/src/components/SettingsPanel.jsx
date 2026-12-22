@@ -51,7 +51,7 @@ export default function SettingsPanel() {
   }
 
   return (
-    <div className="space-y-8 max-w-xl">
+    <div className="grid gap-10 lg:grid-cols-2 items-start">
       <form onSubmit={handleSave} className="space-y-4">
         <h2 className="text-lg font-semibold">Site Settings</h2>
         <p className="text-xs text-gray-500">These reach the live site the next time you press Publish. Social links are under Content → Profile.</p>

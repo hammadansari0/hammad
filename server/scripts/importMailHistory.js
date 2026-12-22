@@ -1,5 +1,6 @@
-// Run once after the new mailbox goes live: files the old website messages in
-// the Inbox and the old CMS-sent mail in Sent, so they aren't left behind.
+// Run once after the new mailbox goes live: files the old CMS-sent mail in the
+// Sent folder, so it isn't left behind. Contact-form entries stay out of the
+// mailbox; the CMS lists them under Contact Form.
 // Safe to run again. Mail that arrived by email is already on the server.
 import path from 'node:path';
 import fs from 'node:fs';
@@ -8,7 +9,6 @@ import { config } from '../src/config.js';
 import { build } from '../src/mail/compose.js';
 import { withMailbox, syncNow } from '../src/mail/imap.js';
 import { ensureFolder } from '../src/mail/sync.js';
-import { websiteMessage } from '../src/mail/website.js';
 
 async function appendOnce(client, folder, options, flags, date) {
   const lock = await client.getMailboxLock(folder);
@@ -24,15 +24,11 @@ async function appendOnce(client, folder, options, flags, date) {
 }
 
 try {
-  const [contacts] = await pool.query(
-    'SELECT id, name, email, message, is_read AS isRead, created_at AS date FROM contact_messages WHERE ip_address IS NOT NULL ORDER BY created_at'
-  );
   const [sent] = await pool.query(
     "SELECT id, to_email AS toEmail, subject, body, attachments, email_message_id AS messageId, created_at AS date FROM message_replies WHERE direction = 'outbound' ORDER BY created_at"
   );
   await withMailbox(async (client) => {
     let count = 0;
-    for (const row of contacts) count += await appendOnce(client, 'INBOX', websiteMessage(row), row.isRead ? ['\\Seen'] : [], row.date);
     const folder = await ensureFolder(client, 'sent');
     for (const row of sent) {
       const files = (typeof row.attachments === 'string' ? JSON.parse(row.attachments) : row.attachments) ?? [];

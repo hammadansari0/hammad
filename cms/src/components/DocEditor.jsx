@@ -45,7 +45,7 @@ export default function DocEditor({ docKey }) {
 
   return (
     <form
-      className="space-y-4 max-w-2xl"
+      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
         run(() => api.put(`/content/${docKey}`, { data: doc.data }))

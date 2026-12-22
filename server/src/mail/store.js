@@ -96,6 +96,15 @@ export const store = {
     return rows.map(shape);
   },
 
+  // A reply to a contact-form entry is remembered with that entry.
+  async recordContactReply(contactId, { to, subject, body, attachments, messageId }) {
+    await pool.execute(
+      `INSERT INTO message_replies (message_id, direction, to_email, subject, body, attachments, email_message_id)
+       VALUES (?, 'outbound', ?, ?, ?, ?, ?)`,
+      [contactId, to, subject, body, JSON.stringify(attachments), messageId]
+    );
+  },
+
   async settings() {
     const [rows] = await pool.query('SELECT signature, templates, history_imported AS historyImported FROM mail_settings WHERE id = 1');
     const row = rows[0];

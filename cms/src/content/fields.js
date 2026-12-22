@@ -22,7 +22,7 @@ const SEO_FIELDS = [
 const PLATFORMS = ['github', 'linkedin', 'mail', 'whatsapp', 'instagram']
 const DATE_HINT = { placeholder: 'YYYY-MM or YYYY' }
 
-const BLOCK_FIELDS = [
+export const BLOCK_FIELDS = [
   {
     key: 'type', label: 'Block', type: 'select',
     options: [
