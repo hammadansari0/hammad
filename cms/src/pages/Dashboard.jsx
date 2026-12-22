@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext'
 import { BreadcrumbProvider } from '../context/BreadcrumbContext'
 import { useSessionState } from '../utils/usePersistentState'
 import ContentPanel from '../components/ContentPanel'
-import PagesPanel from '../components/PagesPanel'
+import VisualEditor from '../components/VisualEditor'
 import SeoPanel from '../components/SeoPanel'
 import CvPanel from '../components/CvPanel'
 import NotesPanel from '../components/NotesPanel'
@@ -120,7 +120,8 @@ export default function Dashboard() {
           <div className="flex-1 overflow-y-auto scrollbar-hide p-4 sm:p-6 md:p-10">
             {/* A tab remembered from the old CMS falls back to Content. */}
             {(tab === 'content' || tab === 'sections') && <ContentPanel />}
-            {tab === 'pages' && <PagesPanel />}
+            {/* Full screen: Pages is the visual editor. */}
+            {tab === 'pages' && <VisualEditor onClose={() => selectTab('content')} />}
             {tab === 'seo' && <SeoPanel />}
             {tab === 'cv' && <CvPanel />}
             {tab === 'notes' && <NotesPanel />}
@@ -131,7 +132,7 @@ export default function Dashboard() {
         </BreadcrumbProvider>
       </main>
 
-      {tab !== 'notes' && <QuickNote />}
+      {tab !== 'notes' && tab !== 'pages' && <QuickNote />}
       {previewOpen && <PreviewPanel onClose={() => setPreviewOpen(false)} />}
     </div>
   )
