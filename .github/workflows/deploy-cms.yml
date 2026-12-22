@@ -157,6 +157,13 @@ jobs:
                 mv "$PREV/$item" "$APP_DIR/server/"
               fi
             done
+            # Going back to the MySQL code: set the SQLite copy aside, so the next
+            # deploy copies the data again instead of keeping a stale one.
+            if grep -q mysql "$APP_DIR/server/src/db.js"; then
+              for f in "$APP_DIR"/server/data/cms.sqlite*; do
+                if [ -e "$f" ]; then mv "$f" "$f.rolled-back"; fi
+              done
+            fi
             touch "$APP_DIR/tmp/restart.txt"
 
       # Symlink rename is atomic, so visitors never see a half-uploaded build.
