@@ -26,7 +26,7 @@ function siteModel(content) {
   return {
     pages,
     profile,
-    nav: [...listed.filter((p) => !p.inFooter).map((p) => ({ title: p.title, path: p.path })), { title: '🎮 Play', path: '/play/' }],
+    nav: listed.filter((p) => !p.inFooter).map((p) => ({ title: p.title, path: p.path })),
     footerLinks: listed.filter((p) => p.inFooter).map((p) => ({ title: p.title, path: p.path })),
     projectsPath: listing?.path ?? null,
     projects: listing ? (content.projects?.items ?? []) : [],
