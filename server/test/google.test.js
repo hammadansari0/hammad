@@ -16,6 +16,7 @@ const reply = (body, ok = true) => ({ ok, status: ok ? 200 : 400, json: async ()
 
 test('a key is kept only if Google accepts it, and never sent anywhere else', async () => {
   await assert.rejects(saveKey({ type: 'authorized_user' }), GoogleError);
+  await assert.rejects(saveKey({ type: 'constructor' }), GoogleError);
   await assert.rejects(saveKey(key, async () => reply({ error: 'invalid_grant' }, false)), /invalid_grant/);
   assert.equal(await readKey(), null);
   const calls = [];
@@ -69,4 +70,20 @@ test('index status is reported per page', async () => {
       : { inspectionResult: { indexStatusResult: { verdict: body.inspectionUrl.endsWith('/a/') ? 'PASS' : 'NEUTRAL', coverageState: 'x' } } };
   const out = await indexReport(site, [`${site}/a/`, `${site}/b/`], { api });
   assert.deepEqual(out.map((p) => p.indexed), [true, false]);
+});
+
+test('a Google sign-in is accepted only if it is read-only', async () => {
+  const file = { type: 'authorized_user', client_id: 'c', client_secret: 's', refresh_token: 'r', token_uri: 'https://evil.invalid' };
+  const google = (scope) => async (url, o) => {
+    assert.equal(url, 'https://oauth2.googleapis.com/token');
+    assert.equal(o.body.get('grant_type'), 'refresh_token');
+    return reply({ access_token: 't', expires_in: 3600, scope });
+  };
+  const base = 'https://www.googleapis.com/auth/';
+  for (const scope of ['webmasters', 'analytics.edit', 'analytics']) {
+    await assert.rejects(saveKey(file, google(base + scope)), /read-only/);
+  }
+  assert.equal(await readKey(), null);
+  assert.equal(await saveKey(file, google(`${base}webmasters.readonly ${base}analytics.readonly`)), 'a read-only Google sign-in');
+  await removeKey();
 });

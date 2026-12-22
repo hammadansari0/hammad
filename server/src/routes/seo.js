@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { config } from '../config.js';
 import * as store from '../content/store.js';
 import { loadRenderer } from '../content/publisher.js';
-import { GoogleError, readKey, removeKey, saveKey } from '../google/client.js';
+import { GoogleError, keyName, readKey, removeKey, saveKey } from '../google/client.js';
 import { indexReport, searchReport, visitorReport } from '../google/report.js';
 
 export const seoRouter = Router();
@@ -20,7 +20,7 @@ async function cached(name, minutes, refresh, work) {
 // One part failing must not blank the rest of the dashboard.
 const part = (work) => work.then((data) => ({ data }), (err) => ({ error: err.message }));
 
-const status = async () => ({ email: (await readKey())?.client_email ?? null });
+const status = async () => ({ email: keyName(await readKey()) });
 
 seoRouter.get('/google', async (req, res) => {
   res.json(await status());

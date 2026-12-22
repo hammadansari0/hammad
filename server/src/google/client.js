@@ -23,35 +23,49 @@ export async function readKey() {
   }
 }
 
-async function requestToken(key, fetcher) {
-  let assertion;
+// A service account signs its own request; a Google sign-in sends its refresh token.
+function grant(key) {
+  if (key.type === 'authorized_user') {
+    return { grant_type: 'refresh_token', client_id: key.client_id, client_secret: key.client_secret, refresh_token: key.refresh_token };
+  }
   try {
-    assertion = jwt.sign({ scope: SCOPES }, key.private_key, { algorithm: 'RS256', issuer: key.client_email, audience: TOKEN_URL, expiresIn: 3600 });
+    const assertion = jwt.sign({ scope: SCOPES }, key.private_key, { algorithm: 'RS256', issuer: key.client_email, audience: TOKEN_URL, expiresIn: 3600 });
+    return { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion };
   } catch {
     throw new GoogleError('The private key in that file cannot be read.');
   }
-  const res = await fetcher(TOKEN_URL, {
-    method: 'POST',
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
-    signal: AbortSignal.timeout(20000),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new GoogleError(`Google refused the key: ${body.error_description ?? body.error ?? res.status}`);
-  return { value: body.access_token, expires: Date.now() + (body.expires_in - 60) * 1000 };
 }
 
-// The key is only kept if Google accepts it.
+async function requestToken(key, fetcher) {
+  const res = await fetcher(TOKEN_URL, { method: 'POST', body: new URLSearchParams(grant(key)), signal: AbortSignal.timeout(20000) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new GoogleError(`Google refused the key: ${body.error_description ?? body.error ?? res.status}`);
+  return { value: body.access_token, scope: body.scope ?? '', expires: Date.now() + (body.expires_in - 60) * 1000 };
+}
+
+const FIELDS = {
+  service_account: ['client_email', 'private_key'],
+  authorized_user: ['client_id', 'client_secret', 'refresh_token'],
+};
+
+// What the CMS shows as "connected as".
+export const keyName = (key) => key?.client_email ?? (key ? 'a read-only Google sign-in' : null);
+
+// The key is only kept if Google accepts it, and only if it cannot change anything.
 export async function saveKey(data, fetcher = fetch) {
-  const { type, client_email: clientEmail, private_key: privateKey } = data ?? {};
-  if (type !== 'service_account' || typeof clientEmail !== 'string' || typeof privateKey !== 'string') {
-    throw new GoogleError('That is not a service account key file (JSON).');
+  const fields = Object.hasOwn(FIELDS, data?.type) ? FIELDS[data.type] : null;
+  if (!fields || !fields.every((name) => typeof data[name] === 'string' && data[name])) {
+    throw new GoogleError('That is not a service account key or Google sign-in file (JSON).');
   }
-  const key = { type, client_email: clientEmail, private_key: privateKey };
+  const key = Object.fromEntries([['type', data.type], ...fields.map((name) => [name, data[name]])]);
   const fresh = await requestToken(key, fetcher);
+  if (fresh.scope.split(' ').some((s) => /\/auth\/(webmasters|analytics(\.edit)?)$/.test(s))) {
+    throw new GoogleError('That sign-in can also change your Google data. Use a read-only one.');
+  }
   await fs.mkdir(path.dirname(keyFile()), { recursive: true });
   await fs.writeFile(keyFile(), JSON.stringify(key), { mode: 0o600 });
   token = fresh;
-  return clientEmail;
+  return keyName(key);
 }
 
 export async function removeKey() {
