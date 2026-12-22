@@ -59,7 +59,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(done.length ? `Applied ${done.length} migration(s).` : 'Nothing to apply.');
     if (config.mysql) await copyFromMysql(pool, config.mysql);
     if (await importContent(pool)) console.log('Copied the old sections into the new content model.');
-    if (await addLegalPages(pool, config.siteUrl)) console.log('Added the Privacy Policy and Terms of Use pages.');
+    if (await addLegalPages(pool, config.siteUrl)) console.log('Added the Privacy Policy and Terms of Service pages.');
   } finally {
     await pool.end();
   }

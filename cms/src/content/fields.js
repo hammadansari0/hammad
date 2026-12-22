@@ -156,6 +156,7 @@ export const DOCS = {
         text('slug', 'Address', { placeholder: 'empty = home page' }),
         flag('visible', 'Published on the site'),
         flag('inFooter', 'Link in the footer only, not in the top menu'),
+        flag('unlisted', 'No links to this page on the site (it still opens by its address)'),
         ...SEO_FIELDS,
         list('blocks', 'Blocks, top to bottom', BLOCK_FIELDS, 'Add block', { type: 'text' }),
       ], 'Add page', { title: 'New page', slug: 'new-page', visible: false, blocks: [] }),

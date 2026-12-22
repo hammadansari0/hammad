@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // The real queries against a real (in-memory) SQLite database.
 import './testEnv.js';
 import test from 'node:test';
@@ -50,6 +51,12 @@ test('legal pages are added once, and stay deleted', async () => {
   assert.equal(await addLegalPages(pool, 'https://example.test'), true);
   const { pages } = await content.loadContent();
   assert.deepEqual(pages.items.filter((p) => p.inFooter).map((p) => p.slug), ['privacy', 'terms']);
+  // The migration ran before these pages existed here, so run it again over them.
+  await pool.execute("UPDATE content_docs SET published = replace(published, '\"unlisted\":true', '\"unlisted\":false') WHERE doc_key = 'pages'");
+  await pool.exec(fs.readFileSync(new URL('../migrations/003_unlisted_legal_pages.sql', import.meta.url), 'utf8'));
+  const after = (await content.loadContent()).pages.items;
+  assert.deepEqual(after.map((p) => p.slug), pages.items.map((p) => p.slug));
+  assert.deepEqual(after.filter((p) => p.unlisted).map((p) => p.slug), ['privacy', 'terms']);
   await pool.execute("UPDATE content_docs SET published = ? WHERE doc_key = 'pages'", [JSON.stringify({ items: pages.items.filter((p) => !p.inFooter) })]);
   assert.equal(await addLegalPages(pool, 'https://example.test'), false);
 });

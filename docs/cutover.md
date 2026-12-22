@@ -25,7 +25,7 @@
    the copy fails, the app is not restarted.
 4. In the CMS, check every entry under Content and Pages. Experience and Education
    arrive hidden, as they are today. Check the dates. Read the new **Privacy
-   Policy** and **Terms of Use** pages: they are published under your name.
+   Policy** and **Terms of Service** pages: they are published under your name.
 5. Open Preview, then press **Publish site**. From this moment the public domain
    serves the new static pages (still through Node).
 

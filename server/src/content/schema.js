@@ -31,7 +31,7 @@ export const SCHEMAS = {
   certifications: { items: list({ name: str, issuer: str, date: str, url: str }) },
   pages: {
     items: list({
-      ...SEO_FIELDS, id: str, title: str, slug: str, visible: bool, inFooter: bool,
+      ...SEO_FIELDS, id: str, title: str, slug: str, visible: bool, inFooter: bool, unlisted: bool,
       blocks: list({ type: str, hidden: bool, heading: str, blurb: str, body: str, image: str, backgroundImage: str, ctaLabel: str, ctaHref: str, featuredOnly: bool, items: list({ question: str, answer: str }) }),
     }),
   },

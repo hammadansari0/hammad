@@ -32,6 +32,13 @@ test('footer pages are published and linked from the footer, not the menu', () =
   assert.match(out['privacy/index.html'], /href="https:\/\/example\.com\/x"/);
 });
 
+test('an unlisted page is published but nothing links to it', () => {
+  const pages = { items: [...content.pages.items, { title: 'Terms', slug: 'terms', visible: true, inFooter: true, unlisted: true, blocks: [{ type: 'text', heading: 'Terms', body: 'Text' }] }] };
+  const out = renderSite({ ...content, pages }, options);
+  assert.ok(out['terms/index.html']);
+  for (const name of ['index.html', 'about/index.html']) assert.doesNotMatch(out[name], /href="\/terms\/"/);
+});
+
 test('each visible page and project becomes a file', () => {
   assert.deepEqual(Object.keys(files).sort(), [
     '404.html', 'about/index.html', 'index.html', 'llms.txt', 'projects/index.html', 'projects/one/index.html', 'robots.txt', 'sitemap.xml',

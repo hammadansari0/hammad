@@ -58,7 +58,7 @@ ${email}`;
 
 export const LEGAL = [
   { slug: 'privacy', title: 'Privacy Policy', text: privacy, description: 'What this website collects, how it is used, and how to have it deleted.' },
-  { slug: 'terms', title: 'Terms of Use', text: terms, description: 'The terms for using this website.' },
+  { slug: 'terms', title: 'Terms of Service', text: terms, description: 'The terms for using this website.' },
 ];
 
 // Returns the pages document with any missing legal page added.
@@ -69,6 +69,7 @@ export function withLegalPages(pages, details) {
     slug: l.slug,
     visible: true,
     inFooter: true,
+    unlisted: true,
     metaDescription: l.description,
     blocks: [{ type: 'text', heading: l.title, body: l.text(details) }],
   }));

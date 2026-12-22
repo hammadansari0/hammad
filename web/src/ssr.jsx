@@ -15,11 +15,13 @@ function siteModel(content) {
   // Phone and location are for the CV only and never go on the public site.
   const { phone: _phone, location: _location, ...profile } = content.profile ?? {};
 
+  const listed = pages.filter((p) => !p.unlisted);
+
   return {
     pages,
     profile,
-    nav: pages.filter((p) => !p.inFooter).map((p) => ({ title: p.title, path: p.path })),
-    footerLinks: pages.filter((p) => p.inFooter).map((p) => ({ title: p.title, path: p.path })),
+    nav: listed.filter((p) => !p.inFooter).map((p) => ({ title: p.title, path: p.path })),
+    footerLinks: listed.filter((p) => p.inFooter).map((p) => ({ title: p.title, path: p.path })),
     projectsPath: listing?.path ?? null,
     projects: listing ? (content.projects?.items ?? []) : [],
   };
