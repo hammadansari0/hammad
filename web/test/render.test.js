@@ -64,7 +64,8 @@ test('blog posts get their own page, card and article data', () => {
 });
 
 test('the games are linked from the site and have their own indexed pages', () => {
-  assert.match(files['index.html'], /href="\/play\/tic-tac-toe\/"/);
+  assert.match(files['index.html'], /href="\/play\/"/);
+  assert.doesNotMatch(files['index.html'], /href="\/play\/[a-z]/);
   assert.match(files['about/index.html'], /href="\/play\/"/);
   assert.match(files['sitemap.xml'], /\/play\/dots-and-boxes\//);
   const page = files['play/tic-tac-toe/index.html'];
