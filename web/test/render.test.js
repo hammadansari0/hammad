@@ -71,12 +71,18 @@ test('the games are linked from the site and have their own indexed pages', () =
   assert.equal(page.match(/<h1[\s>]/g)?.length, 1);
   assert.match(page, /data-host="tictactoe"/);
   assert.doesNotMatch(page, /data-host="dots"/);
+  assert.match(page, /data-solo="tictactoe"/);
   assert.equal(renderRoute(content, '/play', options).status, 200);
+  for (const game of ['chess', 'reversi', 'connect4', 'dots', 'tictactoe']) {
+    assert.match(files['play/index.html'], new RegExp(`data-solo="${game}"`));
+    assert.match(files['play/index.html'], new RegExp(`data-host="${game}"`));
+  }
 });
 
 test('each visible page and project becomes a file', () => {
   assert.deepEqual(Object.keys(files).sort(), [
-    '404.html', 'about/index.html', 'index.html', 'llms.txt', 'play/dots-and-boxes/index.html', 'play/index.html', 'play/tic-tac-toe/index.html',
+    '404.html', 'about/index.html', 'index.html', 'llms.txt', 'play/chess/index.html', 'play/connect-four/index.html',
+    'play/dots-and-boxes/index.html', 'play/index.html', 'play/reversi/index.html', 'play/tic-tac-toe/index.html',
     'projects/index.html', 'projects/one/index.html', 'robots.txt', 'sitemap.xml',
   ]);
   assert.match(files['sitemap.xml'], /<loc>https:\/\/example\.test\/projects\/one\/<\/loc>/);

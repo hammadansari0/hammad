@@ -47,7 +47,12 @@ function isCmsRequest(req) {
 }
 
 const cmsStatic = express.static(config.cmsDistDir);
-const siteStatic = express.static(config.siteDir);
+// Built asset names change with their content, so browsers may keep them.
+const siteStatic = express.static(config.siteDir, {
+  setHeaders(res, file) {
+    if (file.split(path.sep).includes('site-assets')) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  },
+});
 const legacyStatic = express.static(config.publicDistDir);
 // The website's own assets, needed by the preview inside the CMS.
 const webAssets = express.static(path.join(config.webBuildDir, 'client'), { index: false });

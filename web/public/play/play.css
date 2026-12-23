@@ -7,6 +7,20 @@ header h1 { font-size: 1.6rem; background: linear-gradient(90deg, #a855f7, #ec48
 .home { color: var(--dim); font-size: .85rem; text-decoration: none; }
 h2 { font-size: 1.05rem; }
 #menu-screen, #game-screen { display: flex; flex-direction: column; gap: 1rem; }
+.cards { display: grid; gap: .75rem; }
+.game-card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; display: grid; grid-template-columns: 3.5rem 1fr; gap: .75rem; align-items: start; }
+.game-card:hover { border-color: var(--p0); }
+.game-card h2 a { color: inherit; text-decoration: none; }
+.game-card p { color: var(--dim); font-size: .85rem; margin-top: .25rem; }
+.icon { width: 3.5rem; height: 3.5rem; border-radius: .75rem; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 1.9rem; line-height: 1; color: var(--p0); }
+.icon-connect4 { color: var(--p1); }
+.icon-tictactoe { font-size: 1.4rem; color: var(--p1); }
+.tag { display: inline-block; font-size: .7rem; color: var(--p1); border: 1px solid var(--line); border-radius: 1rem; padding: 0 .5rem; }
+.actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.actions button { padding: .65rem .5rem; font-size: .95rem; }
+.playing article, .playing .intro { display: none; }
+select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .4rem .6rem; margin-left: .5rem; }
+#level-row { text-align: center; color: var(--dim); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem; display: flex; flex-direction: column; gap: .75rem; }
 input { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: .75rem; padding: .8rem 1rem; }
 #code { text-transform: uppercase; letter-spacing: .3em; text-align: center; }
@@ -58,3 +72,32 @@ article h2 { margin-top: .75rem; }
 article h3 { font-size: .95rem; }
 article ul { padding-left: 1.2rem; }
 article a { color: var(--p0); }
+
+.connect4 { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; background: var(--card); border-radius: 1rem; padding: .5rem; }
+.connect4 button { aspect-ratio: 1; padding: 0; border-radius: 50%; background: var(--bg); min-width: 0; }
+.connect4 .p0 { background: var(--p0); }
+.connect4 .p1 { background: var(--p1); }
+.connect4 .last { box-shadow: 0 0 0 2px #fff; }
+.connect4 .win { box-shadow: 0 0 .6rem .2rem #fff; }
+
+.reversi { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; background: var(--line); border: 2px solid var(--line); border-radius: .5rem; overflow: hidden; }
+.reversi button { aspect-ratio: 1; padding: 0; border-radius: 0; background: var(--card); position: relative; min-width: 0; }
+.reversi button::after { content: ''; position: absolute; inset: 12%; border-radius: 50%; }
+.reversi .p0::after { background: var(--p0); }
+.reversi .p1::after { background: var(--p1); }
+.reversi .hint::after { inset: 38%; background: var(--dim); }
+.reversi .last::after { box-shadow: 0 0 0 2px #fff; }
+
+.chess { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: .5rem; overflow: hidden; container-type: inline-size; }
+.chess button { aspect-ratio: 1; padding: 0; border-radius: 0; min-width: 0; line-height: 1; font-size: 2.2rem; font-size: 9.5cqw; font-weight: 400; position: relative; }
+.chess .light { background: #a5a3c9; }
+.chess .dark { background: #5b5790; }
+.chess .white { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.chess .black { color: #111; }
+.chess .last { box-shadow: inset 0 0 0 100vmax rgba(250, 204, 21, .35); }
+.chess .selected { box-shadow: inset 0 0 0 3px #facc15; }
+.chess .check { background: #dc2626; }
+.chess .target::after { content: ''; position: absolute; inset: 37%; border-radius: 50%; background: rgba(250, 204, 21, .9); }
+.chess .target.white::after, .chess .target.black::after { inset: 4%; background: none; border: 3px solid #facc15; }
+#promotion { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+#promotion button { background: var(--line); font-size: 2rem; }

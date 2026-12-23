@@ -94,6 +94,8 @@ function clip(text, max = 160) {
 // JSON inside a script tag: "<" is escaped so content can't close it early.
 const scriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 
+const TITLE_MAX = 65;
+
 // What a route says about itself to search engines and link previews.
 function pageMeta(content, route) {
   const { name = '', headline = '', tagline = '', summary = '', photo } = content.profile ?? {};
@@ -103,8 +105,22 @@ function pageMeta(content, route) {
   const label = route.post?.title ?? route.project?.name ?? route.page?.title;
 
   const pattern = seo.titlePattern?.includes('%page%') ? seo.titlePattern : `%page% | ${name}`;
-  const title = item.seoTitle || (isHome ? [name, headline].filter(Boolean).join(' | ') : pattern.replace('%page%', () => label));
-  const own = route.post ? route.post.summary : route.project ? route.project.summary || route.project.description : isHome ? tagline : '';
+  // Search results cut titles off at about this length, so long ones lose the
+  // site name (or the home page the later parts of the headline).
+  const fits = (full, short) => (full.length <= TITLE_MAX ? full : short);
+  const automatic = isHome
+    ? fits([name, headline].filter(Boolean).join(' | '), [name, headline.split('|')[0].trim()].filter(Boolean).join(' | '))
+    : fits(pattern.replace('%page%', () => label), label);
+  const title = item.seoTitle || automatic;
+  const own = route.post
+    ? route.post.summary
+    : route.project
+      ? route.project.summary || route.project.description
+      : isHome
+        ? tagline
+        : route.page.blocks.some((b) => b.type === 'contact')
+          ? `Contact ${name} about web development work, freelance projects or collaboration. Send a message and get a reply by email.`
+          : '';
   const description = clip(item.metaDescription || own || seo.defaultDescription || summary);
   return { title, label, description, image: item.shareImage || route.post?.image || route.project?.image || seo.defaultImage || photo };
 }
@@ -303,7 +319,7 @@ export function renderSite(content, options) {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...all
       .filter((r) => !(r.post ?? r.project ?? r.page).noindex && !(r.post ?? r.project ?? r.page).hideFromSitemap)
-      .map((r) => `  <url><loc>${escapeHtml(options.siteUrl + r.path)}</loc></url>`),
+      .map((r) => `  <url><loc>${escapeHtml(options.siteUrl + r.path)}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(r.post?.date) ? `<lastmod>${r.post.date}</lastmod>` : ''}</url>`),
     ...playPages(model).map((p) => `  <url><loc>${escapeHtml(options.siteUrl + p.path)}</loc></url>`),
     '</urlset>',
     '',
